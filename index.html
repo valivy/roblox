@@ -1,0 +1,2633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHRISTMAS VALUE OBBY - Catequesis Interactiva</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js para el mundo 3D estilo Roblox Obby -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Fredoka & Inter para estética gamer moderna -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --roblox-green: #16a34a;
+      --roblox-red: #dc2626;
+      --roblox-gold: #f59e0b;
+      --roblox-ice: #38bdf8;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      background-color: #0b192c;
+      color: #f8fafc;
+      user-select: none;
+    }
+    .font-gamer {
+      font-family: 'Fredoka', sans-serif;
+      letter-spacing: 0.02em;
+    }
+    /* Botones estilo Roblox 3D tactile */
+    .btn-roblox {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.15s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
+    }
+    .btn-roblox:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+    .btn-roblox:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+    }
+    .btn-roblox:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    /* Glassmorphism panel oscuro navideño */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .glass-gold {
+      background: rgba(24, 18, 8, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 2px solid rgba(251, 191, 36, 0.65);
+      box-shadow: 0 0 30px rgba(245, 158, 11, 0.25);
+    }
+    /* Scrollbar personalizado para el panel de administración */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.7);
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 15px rgba(250, 204, 21, 0.45); }
+      50% { box-shadow: 0 0 28px rgba(250, 204, 21, 0.9); }
+    }
+    .glow-gold {
+      animation: pulseGlow 2s infinite;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+
+  <!-- BARRA SUPERIOR DE NAVEGACIÓN Y ESTADO GLOBAL -->
+  <header id="topHeader" class="z-30 glass-panel border-b border-white/15 px-3 py-2 sm:px-6 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 via-red-500 to-amber-500 flex items-center justify-center shadow-lg border border-white/25 font-gamer font-bold text-lg">
+        🎄
+      </div>
+      <div>
+        <h1 class="font-gamer text-base sm:text-xl font-bold tracking-wide bg-gradient-to-r from-white via-sky-200 to-amber-200 bg-clip-text text-transparent leading-tight">
+          CHRISTMAS VALUE OBBY
+        </h1>
+        <p class="text-[11px] text-sky-300 hidden sm:block">Catequesis Interactiva • Valores de Navidad</p>
+      </div>
+    </div>
+
+    <!-- Indicador de los 5 Valores Desbloqueables -->
+    <div id="headerValuesBar" class="flex items-center gap-1 sm:gap-1.5 bg-slate-900/80 px-2.5 py-1.5 rounded-xl border border-white/10 overflow-x-auto max-w-full">
+      <!-- Se renderiza dinámicamente con JS -->
+    </div>
+
+    <!-- Controles Rápidos: Sonido, Modo Presentación, Panel Admin -->
+    <div class="flex items-center gap-2">
+      <div class="hidden md:flex items-center gap-1.5 bg-amber-500/15 border border-amber-400/30 px-2.5 py-1 rounded-xl text-xs font-bold text-amber-300">
+        <span>⭐ TOTAL XP:</span>
+        <span id="globalTotalXp" class="text-white text-sm">0</span>
+      </div>
+
+      <button id="btnToggleAudio" onclick="toggleAudio()" title="Activar o desactivar efectos de sonido"
+        class="btn-roblox px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-xs sm:text-sm font-semibold flex items-center gap-1">
+        <span id="audioIcon">🔊</span>
+        <span class="hidden sm:inline" id="audioLabel">Sonido ON</span>
+      </button>
+
+      <button id="btnPresentationMode" onclick="togglePresentationMode()" title="Ocultar controles administrativos para proyectar"
+        class="btn-roblox px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 border border-sky-300/30 text-xs sm:text-sm font-bold text-white flex items-center gap-1">
+        <span>🖥️</span>
+        <span class="hidden md:inline">Modo Presentación</span>
+      </button>
+
+      <button id="btnToggleAdmin" onclick="toggleAdminDrawer()" title="Abrir o cerrar Panel de Administración"
+        class="btn-roblox px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5">
+        <span>⚙️</span>
+        <span>ADMIN PANEL</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- BOTÓN FLOTANTE PARA SALIR DEL MODO PRESENTACIÓN -->
+  <button id="btnExitPresentation" onclick="togglePresentationMode()"
+    class="hidden fixed bottom-3 right-3 z-50 px-3 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 text-amber-300 border border-amber-400/40 shadow-2xl text-xs font-bold flex items-center gap-1.5 backdrop-blur-md transition">
+    <span>⚙️</span>
+    <span>Volver al Panel Admin</span>
+  </button>
+
+  <!-- CONTENEDOR PRINCIPAL: ESCENARIO 3D + INTERFAZ DE JUEGO + PANEL ADMIN LATERAL -->
+  <main class="relative flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- ÁREA DE JUEGO PRINCIPAL (3D CANVAS + OVERLAYS DE PANTALLAS) -->
+    <section id="gameViewport" class="relative flex-1 min-h-[540px] lg:min-h-[calc(100vh-58px)] flex flex-col justify-between overflow-hidden">
+
+      <!-- CANVAS 3D (Three.js) & FALLBACK CANVAS 2D -->
+      <div id="canvasContainer" class="absolute inset-0 w-full h-full z-0 cursor-grab active:cursor-grabbing">
+        <canvas id="fallback2dCanvas" class="hidden w-full h-full"></canvas>
+      </div>
+
+      <!-- INDICADOR DE CÁMARA 3D SUTIL -->
+      <div id="cameraHint" class="absolute top-3 left-3 z-10 pointer-events-none bg-slate-950/60 backdrop-blur-sm border border-white/10 px-2.5 py-1 rounded-lg text-[11px] text-slate-300 hidden sm:flex items-center gap-1.5">
+        <span>🖱️ Arrastra para rotar vista 3D</span>
+      </div>
+
+      <!-- MARCADOR COMPACTO DE LOS 3 EQUIPOS EN PANTALLA -->
+      <div id="scoreboardHUD" class="relative z-10 mx-auto mt-2 sm:mt-3 px-3 w-full max-w-4xl">
+        <div id="teamsHudGrid" class="grid grid-cols-3 gap-2 sm:gap-3">
+          <!-- Renderizado dinámicamente -->
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- PANTALLA 1: START SCREEN (PANTALLA DE INICIO)             -->
+      <!-- ========================================================= -->
+      <div id="startScreenOverlay" class="relative z-20 flex-1 flex flex-col items-center justify-center p-4 sm:p-6 text-center pointer-events-none">
+        <div class="pointer-events-auto max-w-2xl w-full glass-panel rounded-3xl p-6 sm:p-8 border-2 border-white/20 shadow-2xl animate-float">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-red-600/90 border border-red-300/40 text-xs font-extrabold uppercase tracking-wider text-white mb-3 shadow">
+            <span>🎅 ROBLOX OBBY EDITION</span>
+            <span>•</span>
+            <span>6 ROUNDS</span>
+          </div>
+
+          <h2 class="font-gamer text-3xl sm:text-5xl md:text-6xl font-bold text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.65)] tracking-tight">
+            CHRISTMAS VALUE OBBY
+          </h2>
+
+          <p class="font-gamer text-lg sm:text-2xl text-amber-300 font-semibold mt-2 mb-5 drop-shadow">
+            "Choose your path. Unlock Christmas values!"
+          </p>
+
+          <!-- Tarjetas de los 5 Valores a Desbloquear -->
+          <div class="bg-slate-950/70 rounded-2xl p-3.5 sm:p-4 border border-sky-400/25 mb-6">
+            <p class="text-xs uppercase tracking-widest text-sky-300 font-bold mb-2.5">
+              Valores Cristianos por Desbloquear
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs sm:text-sm font-extrabold">
+              <span class="px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200">♡ LOVE</span>
+              <span class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200">✦ GENEROSITY</span>
+              <span class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200">♧ HUMILITY</span>
+              <span class="px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-200">☮ PEACE</span>
+              <span class="px-3 py-1.5 rounded-xl bg-yellow-400/20 border border-yellow-300/40 text-yellow-200">☆ HOPE</span>
+            </div>
+          </div>
+
+          <!-- Botones Principales de Inicio -->
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+            <button onclick="startGame()"
+              class="btn-roblox w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-b from-green-500 to-green-700 hover:from-green-400 hover:to-green-600 border-2 border-green-300/60 font-gamer text-xl sm:text-2xl font-bold text-white shadow-xl flex items-center justify-center gap-2.5">
+              <span>▶</span>
+              <span>START GAME</span>
+            </button>
+
+            <button onclick="openAdminFromStart()"
+              class="btn-roblox w-full sm:w-auto px-6 py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-amber-400/50 font-gamer text-lg sm:text-xl font-bold text-amber-300 flex items-center justify-center gap-2">
+              <span>⚙️</span>
+              <span>ADMIN PANEL</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- PANTALLA 2: GAMEPLAY HUD (NIVELES 1 A 6)                  -->
+      <!-- ========================================================= -->
+      <div id="gameplayOverlay" class="hidden relative z-20 flex-1 flex flex-col justify-between p-3 sm:p-5 pointer-events-none">
+
+        <!-- BARRA SUPERIOR DEL NIVEL ACTUAL (PROGRESO + TEMPORIZADOR + EQUIPO EN TURNO) -->
+        <div class="pointer-events-auto mx-auto w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 glass-panel rounded-2xl px-3.5 py-2.5 border border-white/15 shadow-lg">
+          <!-- Badge Nivel -->
+          <div class="flex items-center gap-2">
+            <span id="levelBadge" class="px-3 py-1 rounded-xl bg-red-600 text-white font-gamer font-bold text-xs sm:text-sm tracking-wide shadow">
+              LEVEL 1 / 6
+            </span>
+            <h3 id="levelTitleDisplay" class="font-gamer text-base sm:text-xl font-bold text-white">
+              LEVEL 1: THE GIFT
+            </h3>
+          </div>
+
+          <!-- Indicador de Equipo en Turno -->
+          <div class="flex items-center gap-2 bg-slate-900/90 px-3 py-1 rounded-xl border border-white/15">
+            <span class="text-xs text-slate-400 font-semibold">Turno:</span>
+            <span id="activeTeamBadge" class="font-gamer font-bold text-xs sm:text-sm px-2.5 py-0.5 rounded-lg bg-red-600 text-white">
+              RED TEAM
+            </span>
+          </div>
+
+          <!-- Temporizador de Discusión -->
+          <div class="flex items-center gap-1.5 bg-slate-900/95 px-2.5 py-1 rounded-xl border border-sky-400/30">
+            <span class="text-sm">⏱️</span>
+            <span id="timerDisplay" class="font-gamer font-bold text-base sm:text-lg text-sky-300 min-w-[36px] text-center">10s</span>
+            <button onclick="toggleTimerPause()" id="btnTimerPause" title="Pausar/Reanudar tiempo"
+              class="px-2 py-0.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-white">
+              ⏸
+            </button>
+            <button onclick="addTimerSeconds(10)" title="Agregar 10 segundos"
+              class="px-2 py-0.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-xs font-bold text-white">
+              +10s
+            </button>
+          </div>
+        </div>
+
+        <!-- LETRERO ESPECIAL FINAL CHALLENGE (SOLO RONDA 6) -->
+        <div id="finalChallengeBanner" class="hidden mx-auto my-1 pointer-events-none">
+          <div class="px-5 py-1.5 rounded-full bg-gradient-to-r from-amber-600 via-yellow-400 to-amber-600 text-slate-950 font-gamer font-extrabold text-sm sm:text-base tracking-widest uppercase shadow-lg glow-gold border border-white">
+            🔥 FINAL CHALLENGE • GOLDEN ROUND 🔥
+          </div>
+        </div>
+
+        <!-- TARJETA INFERIOR DE SITUACIÓN, OPCIONES A/B Y RETROALIMENTACIÓN -->
+        <div class="pointer-events-auto mx-auto w-full max-w-4xl mt-auto">
+
+          <!-- BANNER DE PAUSA DEL JUEGO -->
+          <div id="gamePausedBanner" class="hidden mb-3 glass-panel border-2 border-amber-400 rounded-2xl p-4 text-center shadow-2xl">
+            <p class="font-gamer text-xl sm:text-2xl font-bold text-amber-300">⏸ JUEGO EN PAUSA</p>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">La catequista ha pausado temporalmente la actividad.</p>
+            <button onclick="toggleGamePause()" class="btn-roblox mt-3 px-5 py-2 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold text-sm">
+              ▶ Continuar Juego
+            </button>
+          </div>
+
+          <!-- CONTENEDOR DE PREGUNTA Y OPCIONES (Controlable desde Admin: Mostrar/Ocultar) -->
+          <div id="questionCardWrapper" class="glass-panel rounded-3xl p-4 sm:p-5 border border-white/20 shadow-2xl transition-all">
+
+            <!-- Texto de la Situación -->
+            <div class="mb-3.5">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Situación del Desafío</span>
+                <span id="adminCorrectPreviewTag" class="hidden px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[11px] font-bold">
+                  Vista Catequista: Correcta = Opción B
+                </span>
+              </div>
+              <p id="situationText" class="text-sm sm:text-base md:text-lg font-semibold text-white leading-snug">
+                Cargando situación...
+              </p>
+            </div>
+
+            <!-- Botones Grandes Opción A y Opción B -->
+            <div id="optionsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3.5 mb-3.5">
+              <button id="btnOptionA" onclick="selectOption('A')"
+                class="btn-roblox text-left p-3.5 sm:p-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 border-2 border-white/15 flex items-start gap-3 transition-all">
+                <span class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-sky-600 text-white font-gamer font-bold text-lg sm:text-xl flex items-center justify-center shadow">
+                  A
+                </span>
+                <span id="optionAText" class="text-xs sm:text-sm md:text-base font-medium text-slate-100 leading-snug pt-0.5">
+                  Opción A
+                </span>
+              </button>
+
+              <button id="btnOptionB" onclick="selectOption('B')"
+                class="btn-roblox text-left p-3.5 sm:p-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 border-2 border-white/15 flex items-start gap-3 transition-all">
+                <span class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-indigo-600 text-white font-gamer font-bold text-lg sm:text-xl flex items-center justify-center shadow">
+                  B
+                </span>
+                <span id="optionBText" class="text-xs sm:text-sm md:text-base font-medium text-slate-100 leading-snug pt-0.5">
+                  Opción B
+                </span>
+              </button>
+            </div>
+
+            <!-- MECÁNICA ESPECIAL RONDA 6: PASO DE ARGUMENTACIÓN ORAL -->
+            <div id="finalArgumentationBox" class="hidden mb-3.5 p-3 rounded-2xl bg-amber-500/15 border border-amber-400/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+              <div class="flex items-start gap-2.5">
+                <span class="text-xl">🗣️</span>
+                <div>
+                  <p class="text-xs sm:text-sm font-bold text-amber-300">Paso Obligatorio del Final Challenge:</p>
+                  <p class="text-xs text-slate-200">Antes de confirmar, el equipo debe explicar oralmente por qué eligió esa respuesta.</p>
+                </div>
+              </div>
+              <label class="flex items-center gap-2 bg-slate-900/90 px-3 py-2 rounded-xl border border-amber-400/40 cursor-pointer shrink-0">
+                <input type="checkbox" id="chkArgumentationDone" onchange="updateConfirmButtonState()" class="w-4 h-4 accent-amber-500 rounded">
+                <span class="text-xs font-bold text-amber-200">Equipo ya argumentó</span>
+              </label>
+            </div>
+
+            <!-- BARRA DE ACCIÓN: CONFIRMAR RESPUESTA / REINTENTAR / SIGUIENTE -->
+            <div id="actionControlsRow" class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10">
+              <div class="text-xs text-slate-300" id="selectionStatusHint">
+                Selecciona <strong>Opción A</strong> o <strong>Opción B</strong> para evaluar.
+              </div>
+
+              <div class="flex items-center gap-2 ml-auto">
+                <button id="btnRetryAttempt" onclick="retryCurrentQuestion()"
+                  class="hidden btn-roblox px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-gamer font-bold text-sm sm:text-base flex items-center gap-1.5">
+                  <span>🔄</span>
+                  <span>Segundo Intento</span>
+                </button>
+
+                <button id="btnConfirmAnswer" onclick="confirmAnswer()" disabled
+                  class="btn-roblox px-5 py-2.5 rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 text-white font-gamer font-bold text-sm sm:text-base shadow-lg flex items-center gap-1.5">
+                  <span>✅</span>
+                  <span>Confirmar Respuesta</span>
+                </button>
+
+                <button id="btnNextLevel" onclick="goToNextLevel()"
+                  class="hidden btn-roblox px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-gamer font-extrabold text-sm sm:text-base shadow-lg flex items-center gap-1.5">
+                  <span id="btnNextLevelText">Siguiente Nivel</span>
+                  <span>➔</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TARJETA DE RETROALIMENTACIÓN (CORRECTA O INCORRECTA) -->
+          <div id="feedbackCard" class="hidden mt-3 rounded-3xl p-4 sm:p-5 border-2 shadow-2xl transition-all">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div id="feedbackIcon" class="w-11 h-11 rounded-2xl flex items-center justify-center text-2xl shrink-0 shadow-lg">
+                  ⭐
+                </div>
+                <div>
+                  <h4 id="feedbackHeadline" class="font-gamer text-lg sm:text-xl font-extrabold tracking-wide">
+                    ¡EXCELLENT! YOU UNLOCKED A CHRISTMAS VALUE!
+                  </h4>
+                  <div id="feedbackValuePill" class="inline-block mt-1 px-3 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider">
+                    VALOR DESBLOQUEADO: GENEROSIDAD
+                  </div>
+                  <p id="feedbackBodyText" class="text-xs sm:text-sm text-slate-100 mt-2 leading-relaxed">
+                    Explicación educativa...
+                  </p>
+                </div>
+              </div>
+
+              <!-- Recompensa especial en Ronda 6 para argumentación -->
+              <div id="finalChallengeBonusControls" class="hidden shrink-0 flex flex-col gap-1.5 bg-slate-950/70 p-2.5 rounded-2xl border border-amber-400/40">
+                <span class="text-[11px] font-bold text-amber-300 text-center">Bono Final Challenge:</span>
+                <button onclick="awardBonusToActiveTeam(50, 'Argumentación Sólida')"
+                  class="btn-roblox px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">
+                  +50 XP Argumentación
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- PANTALLA 3: FINAL SCREEN (PANTALLA DE VICTORIA FINAL)     -->
+      <!-- ========================================================= -->
+      <div id="finalScreenOverlay" class="hidden relative z-20 flex-1 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div class="max-w-3xl w-full glass-gold rounded-3xl p-6 sm:p-8 text-center shadow-2xl my-auto">
+          <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-400 text-slate-950 font-gamer font-extrabold text-xs sm:text-sm uppercase tracking-widest mb-2 shadow">
+            🏆 MISSION ACCOMPLISHED • 6/6 COMPLETED
+          </div>
+
+          <h2 class="font-gamer text-3xl sm:text-5xl font-extrabold text-white drop-shadow">
+            LEVEL COMPLETED!
+          </h2>
+          <p class="font-gamer text-lg sm:text-2xl text-amber-300 font-bold mt-1">
+            YOU UNLOCKED THE FIVE CHRISTMAS VALUES!
+          </p>
+
+          <!-- Los 5 Valores Desbloqueados -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3 my-5">
+            <div class="p-3 rounded-2xl bg-rose-500/20 border border-rose-400/50 flex flex-col items-center justify-center">
+              <span class="text-2xl text-rose-300">♡</span>
+              <span class="font-gamer font-bold text-xs sm:text-sm text-white mt-1">LOVE</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-amber-500/20 border border-amber-400/50 flex flex-col items-center justify-center">
+              <span class="text-2xl text-amber-300">✦</span>
+              <span class="font-gamer font-bold text-xs sm:text-sm text-white mt-1">GENEROSITY</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 flex flex-col items-center justify-center">
+              <span class="text-2xl text-emerald-300">♧</span>
+              <span class="font-gamer font-bold text-xs sm:text-sm text-white mt-1">HUMILITY</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-sky-500/20 border border-sky-400/50 flex flex-col items-center justify-center">
+              <span class="text-2xl text-sky-300">☮</span>
+              <span class="font-gamer font-bold text-xs sm:text-sm text-white mt-1">PEACE</span>
+            </div>
+            <div class="col-span-2 sm:col-span-1 p-3 rounded-2xl bg-yellow-400/20 border border-yellow-300/50 flex flex-col items-center justify-center">
+              <span class="text-2xl text-yellow-300">☆</span>
+              <span class="font-gamer font-bold text-xs sm:text-sm text-white mt-1">HOPE</span>
+            </div>
+          </div>
+
+          <!-- Puntuación Final de los 3 Equipos -->
+          <div class="bg-slate-950/75 rounded-2xl p-4 border border-white/15 mb-5">
+            <h3 class="text-xs uppercase tracking-widest text-sky-300 font-bold mb-3">
+              Puntuación Final por Equipos
+            </h3>
+            <div id="finalTeamsScoreList" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <!-- Renderizado dinámicamente -->
+            </div>
+          </div>
+
+          <!-- Mensaje Final Cristiano -->
+          <blockquote class="bg-white/10 rounded-2xl p-4 border border-amber-300/30 mb-6">
+            <p class="font-gamer text-base sm:text-xl text-amber-100 italic">
+              "Christmas is not only about receiving presents. It is about sharing the love of Jesus with others."
+            </p>
+          </blockquote>
+
+          <!-- Botón PLAY AGAIN -->
+          <button onclick="resetFullGame(true)"
+            class="btn-roblox px-8 py-4 rounded-2xl bg-gradient-to-b from-green-500 to-green-700 hover:from-green-400 hover:to-green-600 border-2 border-green-300/60 font-gamer text-xl sm:text-2xl font-bold text-white shadow-xl inline-flex items-center gap-2.5">
+            <span>🔁</span>
+            <span>PLAY AGAIN</span>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PANEL DE ADMINISTRACIÓN DE LA CATEQUISTA (LATERAL/DRAWER) -->
+    <!-- ========================================================= -->
+    <aside id="adminDrawer" class="w-full lg:w-[430px] xl:w-[460px] bg-slate-900 border-t lg:border-t-0 lg:border-l border-white/15 flex flex-col z-30 max-h-[85vh] lg:max-h-[calc(100vh-58px)] shadow-2xl">
+      <!-- Header del Panel Admin -->
+      <div class="px-4 py-3 bg-slate-950 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🛡️</span>
+          <div>
+            <h2 class="font-gamer text-base font-bold text-amber-300 leading-none">PANEL DE LA CATEQUISTA</h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">Control total de niveles, equipos y XP</p>
+          </div>
+        </div>
+        <button onclick="toggleAdminDrawer()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">
+          ✕ Cerrar
+        </button>
+      </div>
+
+      <!-- Pestañas del Panel Admin -->
+      <div class="grid grid-cols-4 bg-slate-950/70 border-b border-white/10 text-xs font-bold">
+        <button onclick="switchAdminTab('game')" id="tabBtn-game" class="py-2.5 px-1 border-b-2 border-amber-400 text-amber-300 bg-slate-900/60">
+          🎮 Juego
+        </button>
+        <button onclick="switchAdminTab('teams')" id="tabBtn-teams" class="py-2.5 px-1 border-b-2 border-transparent text-slate-400 hover:text-white">
+          👥 Equipos
+        </button>
+        <button onclick="switchAdminTab('xp')" id="tabBtn-xp" class="py-2.5 px-1 border-b-2 border-transparent text-slate-400 hover:text-white">
+          ⭐ Puntos XP
+        </button>
+        <button onclick="switchAdminTab('questions')" id="tabBtn-questions" class="py-2.5 px-1 border-b-2 border-transparent text-slate-400 hover:text-white">
+          📝 Preguntas
+        </button>
+      </div>
+
+      <!-- Contenido Scrolleable del Panel Admin -->
+      <div class="p-4 overflow-y-auto flex-1 space-y-4 text-sm">
+
+        <!-- TAB A: CONTROL DEL JUEGO -->
+        <div id="adminTab-game" class="space-y-4">
+          <div class="bg-slate-800/70 rounded-2xl p-3.5 border border-white/10 space-y-2.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-300">Navegación y Estado</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="startGame()" class="btn-roblox py-2 px-3 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold text-xs">
+                ▶ Iniciar Juego
+              </button>
+              <button onclick="toggleGamePause()" id="adminPauseBtn" class="btn-roblox py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">
+                ⏸ Pausar Juego
+              </button>
+              <button onclick="goToPrevLevel()" class="btn-roblox py-2 px-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs">
+                ⬅ Nivel Anterior
+              </button>
+              <button onclick="goToNextLevel()" class="btn-roblox py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs">
+                Siguiente Nivel ➔
+              </button>
+            </div>
+            <button onclick="confirmResetActivity()" class="w-full py-2 px-3 rounded-xl bg-red-900/60 hover:bg-red-800 border border-red-500/40 text-red-200 font-bold text-xs mt-1">
+              🔄 Reiniciar Actividad Completa
+            </button>
+            <div id="resetConfirmBox" class="hidden p-2.5 rounded-xl bg-red-950 border border-red-500 text-xs space-y-2">
+              <p class="text-red-200 font-semibold">¿Reiniciar progreso, nivel y puntos de todos los equipos?</p>
+              <div class="flex gap-2">
+                <button onclick="resetFullGame(false)" class="flex-1 py-1.5 rounded-lg bg-red-600 text-white font-bold">Sí, reiniciar</button>
+                <button onclick="document.getElementById('resetConfirmBox').classList.add('hidden')" class="flex-1 py-1.5 rounded-lg bg-slate-700 text-white">Cancelar</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visibilidad en Pantalla -->
+          <div class="bg-slate-800/70 rounded-2xl p-3.5 border border-white/10 space-y-2.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-300">Visibilidad en Pantalla</h3>
+
+            <label class="flex items-center justify-between p-2 rounded-xl bg-slate-900/80 border border-white/5 cursor-pointer">
+              <span class="text-xs font-semibold">Mostrar tarjeta de pregunta y opciones</span>
+              <input type="checkbox" id="chkShowQuestion" checked onchange="toggleQuestionVisibility()" class="w-4 h-4 accent-sky-500">
+            </label>
+
+            <label class="flex items-center justify-between p-2 rounded-xl bg-slate-900/80 border border-white/5 cursor-pointer">
+              <span class="text-xs font-semibold">Mostrar etiqueta de respuesta correcta</span>
+              <input type="checkbox" id="chkShowCorrectHint" onchange="toggleCorrectVisibility()" class="w-4 h-4 accent-emerald-500">
+            </label>
+
+            <div class="flex gap-2 pt-1">
+              <button onclick="manualShowFeedback(true)" class="flex-1 py-2 px-2.5 rounded-xl bg-emerald-700/80 hover:bg-emerald-600 text-white font-bold text-xs">
+                👁 Mostrar Explicación
+              </button>
+              <button onclick="manualShowFeedback(false)" class="flex-1 py-2 px-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs">
+                🙈 Ocultar Explicación
+              </button>
+            </div>
+          </div>
+
+          <!-- Selector Rápido de Nivel -->
+          <div class="bg-slate-800/70 rounded-2xl p-3.5 border border-white/10 space-y-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-300">Saltar Directamente a un Nivel</h3>
+            <div id="adminLevelJumpList" class="space-y-1.5">
+              <!-- Renderizado dinámicamente -->
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB C: CONTROL DE EQUIPOS (EDITAR NOMBRES Y TURNO) -->
+        <div id="adminTab-teams" class="hidden space-y-4">
+          <div class="bg-slate-800/70 rounded-2xl p-3.5 border border-white/10 space-y-3">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Equipos Participantes (Nombres Editables)</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Edita el nombre de cada equipo y selecciona cuál está participando.</p>
+            </div>
+
+            <div id="adminTeamsEditorList" class="space-y-3">
+              <!-- Renderizado dinámicamente -->
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB B: CONTROL DE PUNTOS XP -->
+        <div id="adminTab-xp" class="hidden space-y-4">
+          <div class="bg-slate-800/70 rounded-2xl p-3.5 border border-white/10 space-y-3">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Asignación Rápida de XP</h3>
+
+            <div>
+              <label class="block text-xs text-slate-300 font-semibold mb-1">Equipo que recibe los puntos:</label>
+              <select id="xpTargetTeamSelect" onchange="setActiveTeam(parseInt(this.value))"
+                class="w-full bg-slate-950 border border-white/20 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-white">
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2">
+              <button onclick="awardBonusToActiveTeam(100, 'Respuesta Correcta')"
+                class="btn-roblox py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-between">
+                <span>✅ Respuesta correcta</span>
+                <span class="bg-black/30 px-2 py-0.5 rounded-lg">+100 XP</span>
+              </button>
+              <button onclick="awardBonusToActiveTeam(50, 'Explicación bien argumentada')"
+                class="btn-roblox py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-between">
+                <span>🗣️ Explicación bien argumentada</span>
+                <span class="bg-black/20 px-2 py-0.5 rounded-lg">+50 XP</span>
+              </button>
+              <button onclick="awardBonusToActiveTeam(25, 'Participación respetuosa')"
+                class="btn-roblox py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs flex items-center justify-between">
+                <span>🤝 Participación respetuosa</span>
+                <span class="bg-black/30 px-2 py-0.5 rounded-lg">+25 XP</span>
+              </button>
+              <button onclick="awardBonusToActiveTeam(25, 'Trabajo en equipo')"
+                class="btn-roblox py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center justify-between">
+                <span>🌟 Trabajo en equipo</span>
+                <span class="bg-black/30 px-2 py-0.5 rounded-lg">+25 XP</span>
+              </button>
+            </div>
+
+            <!-- Ajuste Manual Libre -->
+            <div class="pt-2 border-t border-white/10">
+              <label class="block text-xs text-slate-300 font-semibold mb-1.5">Ajuste manual personalizado:</label>
+              <div class="flex items-center gap-2">
+                <input type="number" id="customXpAmount" value="10" step="5" min="1" max="500"
+                  class="w-24 bg-slate-950 border border-white/20 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white text-center">
+                <button onclick="adjustCustomXp(1)" class="flex-1 py-1.5 px-2 rounded-xl bg-green-700 hover:bg-green-600 text-white font-bold text-xs">
+                  + Sumar
+                </button>
+                <button onclick="adjustCustomXp(-1)" class="flex-1 py-1.5 px-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs">
+                  - Restar
+                </button>
+              </div>
+            </div>
+
+            <!-- Reiniciar Puntos y Proclamar Ganador -->
+            <div class="pt-2 border-t border-white/10 space-y-2">
+              <button onclick="resetAllScoresOnly()" class="w-full py-2 px-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs">
+                🧹 Reiniciar solo los puntos XP a 0
+              </button>
+
+              <div class="bg-amber-500/10 border border-amber-400/30 rounded-xl p-2.5 space-y-2">
+                <p class="text-[11px] font-bold text-amber-300">Proclamar Equipo Ganador (Control Catequista):</p>
+                <div class="flex gap-2">
+                  <select id="winnerSelectDropdown" class="flex-1 bg-slate-950 border border-white/20 rounded-lg px-2 py-1.5 text-xs font-bold text-white">
+                  </select>
+                  <button onclick="proclaimWinner()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">
+                    🏆 Mostrar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Historial Reciente de Puntos -->
+          <div class="bg-slate-800/70 rounded-2xl p-3.5 border border-white/10">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">Registro de Acciones XP</h3>
+            <ul id="xpLogList" class="space-y-1 text-[11px] text-slate-300 max-h-36 overflow-y-auto">
+              <li class="text-slate-500 italic">Aún no se han asignado puntos.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- TAB D: CONTROL DE PREGUNTAS (CRUD COMPLETO) -->
+        <div id="adminTab-questions" class="hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-300">Editor de Niveles y Preguntas</h3>
+            <div class="flex gap-1.5">
+              <button onclick="addNewQuestion()" class="px-2.5 py-1 rounded-lg bg-green-600 hover:bg-green-500 text-white font-bold text-xs">
+                + Nueva
+              </button>
+              <button onclick="restoreDefaultQuestions()" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs" title="Restaurar los 6 niveles originales">
+                ↺ Restaurar
+              </button>
+            </div>
+          </div>
+
+          <div id="adminQuestionsCrudList" class="space-y-3">
+            <!-- Renderizado dinámicamente -->
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- NOTIFICACIÓN TOAST FLOTANTE -->
+  <div id="toastNotification" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-4">
+    <div id="toastInner" class="px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-amber-400/50 text-white font-bold text-xs sm:text-sm shadow-2xl flex items-center gap-2 backdrop-blur-md">
+      <span id="toastIcon">✨</span>
+      <span id="toastText">Mensaje</span>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. DATOS PREDETERMINADOS Y ESTADO GLOBAL DE LA APLICACIÓN
+       ========================================================================== */
+    const STORAGE_KEY = 'christmas_value_obby_v1';
+
+    const DEFAULT_QUESTIONS = [
+      {
+        id: 'lvl-1',
+        title: 'LEVEL 1: THE GIFT',
+        situation: 'Un compañero no tiene dinero para comprar un regalo de Navidad. ¿Qué harías?',
+        optionA: 'Burlarte porque no tiene dinero.',
+        optionB: 'Prepararle un detalle hecho por ti.',
+        correct: 'B',
+        valueKey: 'GENEROSITY',
+        valueLabel: 'GENEROSIDAD (✦ GENEROSITY)',
+        explanation: 'La generosidad consiste en compartir lo que tenemos sin esperar recibir algo a cambio. No necesitamos dinero para demostrar generosidad; también podemos regalar nuestro tiempo, atención y cariño.',
+        hint: 'Not quite! Think again. What would Jesus teach us?',
+        defaultTimer: 10,
+        isFinalChallenge: false
+      },
+      {
+        id: 'lvl-2',
+        title: 'LEVEL 2: THE ARGUMENT',
+        situation: 'Tu hermano te culpa por algo que no hiciste. ¿Cómo reaccionarías?',
+        optionA: 'Gritarle y comenzar una pelea.',
+        optionB: 'Hablar tranquilamente y buscar una solución.',
+        correct: 'B',
+        valueKey: 'PEACE',
+        valueLabel: 'PAZ (☮ PEACE)',
+        explanation: 'La paz no significa que nunca tengamos problemas o desacuerdos. Significa aprender a resolverlos con respeto, diálogo y perdón.',
+        hint: 'Not quite! Think again. What would Jesus teach us?',
+        defaultTimer: 10,
+        isFinalChallenge: false
+      },
+      {
+        id: 'lvl-3',
+        title: 'LEVEL 3: THE MISTAKE',
+        situation: 'Cometiste un error y lastimaste los sentimientos de alguien. ¿Qué harías?',
+        optionA: 'Fingir que no pasó nada.',
+        optionB: 'Reconocer tu error y pedir disculpas.',
+        correct: 'B',
+        valueKey: 'HUMILITY',
+        valueLabel: 'HUMILDAD (♧ HUMILITY)',
+        explanation: 'La humildad consiste en reconocer que no somos perfectos, aceptar nuestros errores y tener la disposición de mejorar.',
+        hint: 'Not quite! Think again. What would Jesus teach us?',
+        defaultTimer: 10,
+        isFinalChallenge: false
+      },
+      {
+        id: 'lvl-4',
+        title: 'LEVEL 4: THE LONELY PLAYER',
+        situation: 'Observas que un compañero siempre está solo y nadie quiere incluirlo. ¿Qué harías?',
+        optionA: 'Invitarlo a convivir y hacerlo sentir bienvenido.',
+        optionB: 'Continuar jugando sin tomarlo en cuenta.',
+        correct: 'A',
+        valueKey: 'LOVE',
+        valueLabel: 'AMOR (♡ LOVE)',
+        explanation: 'El amor cristiano se demuestra con acciones. Jesús nos enseña a tratar a los demás con cariño, respeto y compasión, especialmente a quienes necesitan compañía.',
+        hint: 'Not quite! Think again. What would Jesus teach us?',
+        defaultTimer: 10,
+        isFinalChallenge: false
+      },
+      {
+        id: 'lvl-5',
+        title: 'LEVEL 5: THE DARK PATH',
+        situation: 'Estás pasando por una situación difícil y sientes que las cosas no mejorarán. ¿Qué puedes hacer?',
+        optionA: 'Dejar de confiar en Dios.',
+        optionB: 'Mantener tu fe y confiar en que Dios te acompaña.',
+        correct: 'B',
+        valueKey: 'HOPE',
+        valueLabel: 'ESPERANZA (☆ HOPE)',
+        explanation: 'La esperanza cristiana consiste en confiar en Dios incluso cuando enfrentamos dificultades. No significa que todos nuestros problemas desaparezcan inmediatamente, sino que no estamos solos.',
+        hint: 'Not quite! Think again. What would Jesus teach us?',
+        defaultTimer: 10,
+        isFinalChallenge: false
+      },
+      {
+        id: 'lvl-6',
+        title: 'FINAL CHALLENGE: THE CHRISTMAS SECRET',
+        situation: 'Tu grupo está organizando una actividad navideña para compartir con todos. Uno de tus compañeros te cuenta en secreto que otro estudiante está pasando por problemas familiares y probablemente no recibirá regalos esta Navidad. Algunos integrantes del grupo quieren contar su situación a todos para conseguirle regalos, pero él no quiere que nadie conozca sus problemas. ¿Qué sería lo más adecuado hacer?',
+        optionA: 'Contar su situación a todo el grupo porque lo importante es conseguirle muchos regalos, aunque él no quiera que los demás sepan.',
+        optionB: 'Respetar su privacidad, acercarte con cariño y buscar una manera discreta de incluirlo y apoyarlo, sin hacerlo sentir diferente.',
+        correct: 'B',
+        valueKey: 'ALL',
+        valueLabel: 'AMOR • HUMILDAD • GENEROSIDAD • RESPETO • PAZ',
+        explanation: 'La verdadera generosidad no consiste solamente en dar cosas materiales. También significa respetar la dignidad de los demás. Jesús nos enseña a amar sin humillar, ayudar sin presumir y reconocer el valor de cada persona. A veces, la mejor manera de demostrar amor es ayudar en silencio y respetar lo que otra persona está viviendo.',
+        hint: 'Think carefully! Is helping someone always right if we ignore their feelings and privacy?',
+        defaultTimer: 30,
+        isFinalChallenge: true
+      }
+    ];
+
+    const FIVE_VALUES_META = [
+      { key: 'LOVE', symbol: '♡', label: 'LOVE', colorClass: 'text-rose-300 border-rose-400/50 bg-rose-500/20' },
+      { key: 'GENEROSITY', symbol: '✦', label: 'GENEROSITY', colorClass: 'text-amber-300 border-amber-400/50 bg-amber-500/20' },
+      { key: 'HUMILITY', symbol: '♧', label: 'HUMILITY', colorClass: 'text-emerald-300 border-emerald-400/50 bg-emerald-500/20' },
+      { key: 'PEACE', symbol: '☮', label: 'PEACE', colorClass: 'text-sky-300 border-sky-400/50 bg-sky-500/20' },
+      { key: 'HOPE', symbol: '☆', label: 'HOPE', colorClass: 'text-yellow-200 border-yellow-300/50 bg-yellow-400/20' }
+    ];
+
+    let state = {
+      screen: 'start', // 'start' | 'playing' | 'final'
+      currentLevelIndex: 0,
+      selectedOption: null, // 'A' | 'B' | null
+      levelSolved: false,
+      levelFailedAttempt: false,
+      unlockedValues: [], // ['GENEROSITY', 'PEACE', ...]
+      completedLevelIds: [],
+      teams: [
+        { id: 0, name: 'RED TEAM', score: 0, color: 'red', bgClass: 'from-red-600 to-red-800', badgeClass: 'bg-red-600' },
+        { id: 1, name: 'BLUE TEAM', score: 0, color: 'blue', bgClass: 'from-blue-600 to-blue-800', badgeClass: 'bg-blue-600' },
+        { id: 2, name: 'GREEN TEAM', score: 0, color: 'green', bgClass: 'from-emerald-600 to-emerald-800', badgeClass: 'bg-emerald-600' }
+      ],
+      activeTeamIndex: 0,
+      proclaimedWinnerIndex: null,
+      questions: JSON.parse(JSON.stringify(DEFAULT_QUESTIONS)),
+      timerSeconds: 10,
+      timerPaused: false,
+      gamePaused: false,
+      audioEnabled: true,
+      presentationMode: false,
+      adminOpen: true,
+      showQuestionCard: true,
+      showCorrectHint: false,
+      xpLogs: []
+    };
+
+    let timerInterval = null;
+
+    /* ==========================================================================
+       2. PERSISTENCIA EN LOCALSTORAGE
+       ========================================================================== */
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+          if (!Array.isArray(state.questions) || state.questions.length === 0) {
+            state.questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+          }
+          if (!Array.isArray(state.teams) || state.teams.length !== 3) {
+            state.teams = [
+              { id: 0, name: 'RED TEAM', score: 0, color: 'red', bgClass: 'from-red-600 to-red-800', badgeClass: 'bg-red-600' },
+              { id: 1, name: 'BLUE TEAM', score: 0, color: 'blue', bgClass: 'from-blue-600 to-blue-800', badgeClass: 'bg-blue-600' },
+              { id: 2, name: 'GREEN TEAM', score: 0, color: 'green', bgClass: 'from-emerald-600 to-emerald-800', badgeClass: 'bg-emerald-600' }
+            ];
+          }
+        }
+      } catch (e) {
+        console.warn('No se pudo cargar estado previo:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+    }
+
+    /* ==========================================================================
+       3. SINTETIZADOR DE EFECTOS DE SONIDO (WEB AUDIO API - 100% OFFLINE)
+       ========================================================================== */
+    let audioCtx = null;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSound(type) {
+      if (!state.audioEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+
+        if (type === 'click') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.06);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        } else if (type === 'jump') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(620, now + 0.18);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } else if (type === 'xp') {
+          [880, 1174.66].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+            gain.gain.setValueAtTime(0.14, now + idx * 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.22);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.07);
+            osc.stop(now + idx * 0.07 + 0.22);
+          });
+        } else if (type === 'success') {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.18, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.35);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.09);
+            osc.stop(now + idx * 0.09 + 0.35);
+          });
+        } else if (type === 'error') {
+          const notes = [310, 235];
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+            gain.gain.setValueAtTime(0.12, now + idx * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.22);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.14);
+            osc.stop(now + idx * 0.14 + 0.22);
+          });
+        } else if (type === 'finalChallenge') {
+          const notes = [392.00, 493.88, 587.33, 783.99, 987.77];
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+            gain.gain.setValueAtTime(0.18, now + idx * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.45);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.11);
+            osc.stop(now + idx * 0.11 + 0.45);
+          });
+        }
+      } catch (e) {
+        // Silenciar errores si el navegador bloquea audio antes de interacción
+      }
+    }
+
+    function toggleAudio() {
+      state.audioEnabled = !state.audioEnabled;
+      if (state.audioEnabled) playSound('click');
+      saveState();
+      updateHeaderUI();
+    }
+
+    /* ==========================================================================
+       4. MOTOR 3D CON THREE.JS + ROBLOX NOOB AVATAR + FALLBACK 2D ISOMÉTRICO
+       ========================================================================== */
+    let threeAvailable = false;
+    let scene, camera, renderer;
+    let avatarGroup, leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot, headGroup;
+    let platformsMeshes = [];
+    let portalGroup, portalRing, starMesh, barrierMesh, finalSignMesh;
+    let snowParticles;
+    let dirLight, ambientLight, pointLightPortal;
+
+    // Estado de animación del personaje 3D
+    let avatarAnim = {
+      x: 0,
+      y: 0.6,
+      z: 6,
+      targetX: 0,
+      targetZ: 6,
+      jumpTime: 0,
+      isJumping: false,
+      isCelebrating: false,
+      isBlocked: false,
+      blockShakeTime: 0,
+      walkCycle: 0
+    };
+
+    // Control orbital suave con ratón / toque
+    let cameraOrbit = {
+      isDragging: false,
+      prevX: 0,
+      prevY: 0,
+      angleY: 0.35,
+      heightOffset: 5.8,
+      distance: 13.5
+    };
+
+    function init3DWorld() {
+      const container = document.getElementById('canvasContainer');
+      if (typeof THREE === 'undefined') {
+        initFallback2D();
+        return;
+      }
+
+      try {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0f294a);
+        scene.fog = new THREE.FogExp2(0x0f294a, 0.022);
+
+        const width = container.clientWidth || window.innerWidth;
+        const height = container.clientHeight || window.innerHeight;
+
+        camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 120);
+        camera.position.set(5, 7, 15);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        // Iluminación
+        ambientLight = new THREE.AmbientLight(0xdbeafe, 0.72);
+        scene.add(ambientLight);
+
+        dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+        dirLight.position.set(10, 18, 12);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        scene.add(dirLight);
+
+        pointLightPortal = new THREE.PointLight(0x38bdf8, 1.8, 18);
+        pointLightPortal.position.set(0, 3.5, -14);
+        scene.add(pointLightPortal);
+
+        buildObbyEnvironment();
+        buildRobloxNoobAvatar();
+        buildSnowSystem();
+        setupCanvasInteraction(renderer.domElement);
+
+        threeAvailable = true;
+        window.addEventListener('resize', onWindowResize);
+      } catch (err) {
+        console.warn('Error inicializando WebGL/Three.js, activando modo 2D isométrico:', err);
+        initFallback2D();
+      }
+    }
+
+    function createRobloxFaceTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#facc15'; // Amarillo clásico Roblox Noob
+      ctx.fillRect(0, 0, 128, 128);
+
+      // Ojos clásicos ovalados negros
+      ctx.fillStyle = '#111827';
+      ctx.beginPath();
+      ctx.ellipse(46, 48, 6, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.ellipse(82, 48, 6, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sonrisa clásica Roblox
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 6.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(64, 66, 22, 0.2 * Math.PI, 0.8 * Math.PI);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      return tex;
+    }
+
+    function buildRobloxNoobAvatar() {
+      avatarGroup = new THREE.Group();
+
+      // Materiales inspirados en Roblox Noob (imagen de referencia)
+      const yellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 });
+      const blueTorsoMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 });
+      const greenLegsMat = new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.45 });
+      const redHatMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
+      const whiteFurMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
+
+      // Torso Azul
+      const torsoGeo = new THREE.BoxGeometry(1.1, 1.15, 0.58);
+      const torso = new THREE.Mesh(torsoGeo, blueTorsoMat);
+      torso.position.y = 1.25;
+      torso.castShadow = true;
+      avatarGroup.add(torso);
+
+      // Pierna Izquierda (Verde Lima)
+      leftLegPivot = new THREE.Group();
+      leftLegPivot.position.set(-0.28, 0.68, 0);
+      const legGeo = new THREE.BoxGeometry(0.5, 0.72, 0.54);
+      const leftLeg = new THREE.Mesh(legGeo, greenLegsMat);
+      leftLeg.position.y = -0.34;
+      leftLeg.castShadow = true;
+      leftLegPivot.add(leftLeg);
+      avatarGroup.add(leftLegPivot);
+
+      // Pierna Derecha (Verde Lima)
+      rightLegPivot = new THREE.Group();
+      rightLegPivot.position.set(0.28, 0.68, 0);
+      const rightLeg = new THREE.Mesh(legGeo, greenLegsMat);
+      rightLeg.position.y = -0.34;
+      rightLeg.castShadow = true;
+      rightLegPivot.add(rightLeg);
+      avatarGroup.add(rightLegPivot);
+
+      // Brazo Izquierdo (Amarillo)
+      leftArmPivot = new THREE.Group();
+      leftArmPivot.position.set(-0.82, 1.72, 0);
+      const armGeo = new THREE.BoxGeometry(0.48, 1.08, 0.52);
+      const leftArm = new THREE.Mesh(armGeo, yellowMat);
+      leftArm.position.y = -0.45;
+      leftArm.castShadow = true;
+      leftArmPivot.add(leftArm);
+      avatarGroup.add(leftArmPivot);
+
+      // Brazo Derecho (Amarillo)
+      rightArmPivot = new THREE.Group();
+      rightArmPivot.position.set(0.82, 1.72, 0);
+      const rightArm = new THREE.Mesh(armGeo, yellowMat);
+      rightArm.position.y = -0.45;
+      rightArm.castShadow = true;
+      rightArmPivot.add(rightArm);
+      avatarGroup.add(rightArmPivot);
+
+      // Cabeza Amarilla con cara clásica Roblox
+      headGroup = new THREE.Group();
+      headGroup.position.set(0, 2.22, 0);
+      const faceTex = createRobloxFaceTexture();
+      const headMaterials = [
+        yellowMat, // right
+        yellowMat, // left
+        yellowMat, // top
+        yellowMat, // bottom
+        new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.35 }), // front (+Z)
+        yellowMat  // back (-Z)
+      ];
+      const headGeo = new THREE.BoxGeometry(0.76, 0.74, 0.74);
+      const headMesh = new THREE.Mesh(headGeo, headMaterials);
+      headMesh.castShadow = true;
+      headGroup.add(headMesh);
+
+      // Gorro Navideño de Santa sobre la cabeza
+      const brimGeo = new THREE.CylinderGeometry(0.45, 0.47, 0.16, 16);
+      const brim = new THREE.Mesh(brimGeo, whiteFurMat);
+      brim.position.set(0, 0.4, 0);
+      headGroup.add(brim);
+
+      const coneGeo = new THREE.ConeGeometry(0.41, 0.68, 16);
+      const cone = new THREE.Mesh(coneGeo, redHatMat);
+      cone.position.set(0.06, 0.75, -0.04);
+      cone.rotation.z = -0.22;
+      headGroup.add(cone);
+
+      const pomGeo = new THREE.SphereGeometry(0.13, 12, 12);
+      const pom = new THREE.Mesh(pomGeo, whiteFurMat);
+      pom.position.set(0.18, 1.07, -0.07);
+      headGroup.add(pom);
+
+      avatarGroup.add(headGroup);
+
+      // Orientar al personaje mirando hacia el recorrido (-Z)
+      avatarGroup.rotation.y = Math.PI;
+      avatarGroup.position.set(0, 0.5, 6);
+      scene.add(avatarGroup);
+    }
+
+    function buildObbyEnvironment() {
+      platformsMeshes = [];
+
+      // Plataforma Inicial Grande (Base Nevada)
+      const startPlatGeo = new THREE.BoxGeometry(6.5, 0.9, 5.5);
+      const startPlatMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+      const startPlat = new THREE.Mesh(startPlatGeo, startPlatMat);
+      startPlat.position.set(0, 0, 6);
+      startPlat.receiveShadow = true;
+      scene.add(startPlat);
+
+      // Decoración en plataforma inicial: Árbol de Navidad y Regalos
+      createChristmasTree(-2.3, 0.45, 7.2, 1.1);
+      createChristmasTree(2.3, 0.45, 7.0, 0.95);
+      createGiftBox(-2.1, 0.8, 5.2, 0xdc2626, 0xfacc15);
+      createGiftBox(2.2, 0.75, 5.4, 0x16a34a, 0xffffff);
+
+      // 6 Plataformas Flotantes del Obby (Z de 1.5 hasta -11)
+      const platColors = [0xdc2626, 0x16a34a, 0x0284c7, 0xe11d48, 0x2563eb, 0xf59e0b];
+      const zPositions = [1.5, -1.2, -3.9, -6.6, -9.3, -12.6];
+
+      zPositions.forEach((zPos, i) => {
+        const isFinal = i === 5;
+        const w = isFinal ? 5.6 : 3.2;
+        const d = isFinal ? 4.2 : 2.1;
+        const geo = new THREE.BoxGeometry(w, 0.65, d);
+        const mat = new THREE.MeshStandardMaterial({
+          color: platColors[i % platColors.length],
+          emissive: 0x000000,
+          emissiveIntensity: 0.35,
+          roughness: 0.35
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(0, 0.1 + i * 0.12, zPos);
+        mesh.receiveShadow = true;
+        mesh.castShadow = true;
+
+        // Borde brillante estilo Neón Roblox
+        const edgeGeo = new THREE.EdgesGeometry(geo);
+        const edgeMat = new THREE.LineBasicMaterial({ color: isFinal ? 0xfef08a : 0xffffff });
+        const edges = new THREE.LineSegments(edgeGeo, edgeMat);
+        mesh.add(edges);
+
+        // Moneda / Estrella XP flotante sobre la plataforma
+        const coinGeo = new THREE.OctahedronGeometry(0.35, 0);
+        const coinMat = new THREE.MeshStandardMaterial({
+          color: 0xfacc15,
+          emissive: 0xf59e0b,
+          emissiveIntensity: 0.45,
+          metalness: 0.6,
+          roughness: 0.2
+        });
+        const coin = new THREE.Mesh(coinGeo, coinMat);
+        coin.position.set(0, 1.15, 0);
+        mesh.add(coin);
+
+        scene.add(mesh);
+        platformsMeshes.push({ mesh, coin, baseY: mesh.position.y, z: zPos });
+      });
+
+      // Árboles flotantes decorativos a los lados del recorrido
+      createChristmasTree(-4.8, -0.5, -2.5, 1.35);
+      createChristmasTree(4.9, 0.2, -6.0, 1.45);
+      createGiftBox(-4.3, 0.2, -8.5, 0xf59e0b, 0xdc2626);
+      createGiftBox(4.4, 0.5, -1.0, 0x38bdf8, 0xfacc15);
+
+      // Barrera Roja de Bloqueo (Aparece cuando fallan)
+      const barrierGeo = new THREE.BoxGeometry(3.4, 2.2, 0.25);
+      const barrierMat = new THREE.MeshStandardMaterial({
+        color: 0xef4444,
+        emissive: 0xdc2626,
+        emissiveIntensity: 0.7,
+        transparent: true,
+        opacity: 0.78
+      });
+      barrierMesh = new THREE.Mesh(barrierGeo, barrierMat);
+      barrierMesh.visible = false;
+      scene.add(barrierMesh);
+
+      // Portal Navideño al final del Obby
+      portalGroup = new THREE.Group();
+      portalGroup.position.set(0, 2.4, -14.5);
+
+      const torusGeo = new THREE.TorusGeometry(1.75, 0.24, 16, 36);
+      const torusMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.7
+      });
+      portalRing = new THREE.Mesh(torusGeo, torusMat);
+      portalGroup.add(portalRing);
+
+      // Centro translúcido del portal
+      const innerGeo = new THREE.CircleGeometry(1.55, 32);
+      const innerMat = new THREE.MeshBasicMaterial({
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0.45,
+        side: THREE.DoubleSide
+      });
+      const innerPortal = new THREE.Mesh(innerGeo, innerMat);
+      portalGroup.add(innerPortal);
+
+      // Estrella Dorada de Victoria sobre el Portal
+      const starGeo = new THREE.OctahedronGeometry(0.65, 0);
+      const starMat = new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.9
+      });
+      starMesh = new THREE.Mesh(starGeo, starMat);
+      starMesh.position.set(0, 2.45, 0);
+      portalGroup.add(starMesh);
+
+      // Letrero "FINAL CHALLENGE" sobre el portal (visible en ronda 6)
+      const signCanvas = document.createElement('canvas');
+      signCanvas.width = 512;
+      signCanvas.height = 128;
+      const sctx = signCanvas.getContext('2d');
+      sctx.fillStyle = '#451a03';
+      sctx.fillRect(0, 0, 512, 128);
+      sctx.strokeStyle = '#fbbf24';
+      sctx.lineWidth = 10;
+      sctx.strokeRect(5, 5, 502, 118);
+      sctx.fillStyle = '#fef08a';
+      sctx.font = 'bold 46px Fredoka, sans-serif';
+      sctx.textAlign = 'center';
+      sctx.textBaseline = 'middle';
+      sctx.fillText('FINAL CHALLENGE', 256, 66);
+
+      const signTex = new THREE.CanvasTexture(signCanvas);
+      const signGeo = new THREE.PlaneGeometry(4.4, 1.1);
+      const signMat = new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide });
+      finalSignMesh = new THREE.Mesh(signGeo, signMat);
+      finalSignMesh.position.set(0, 3.4, 0);
+      finalSignMesh.visible = false;
+      portalGroup.add(finalSignMesh);
+
+      scene.add(portalGroup);
+    }
+
+    function createChristmasTree(x, y, z, scale = 1) {
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.22, 0.6, 8),
+        new THREE.MeshStandardMaterial({ color: 0x78350f })
+      );
+      trunk.position.y = 0.3;
+      tree.add(trunk);
+
+      const foliageMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.6 });
+      const snowMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+
+      [0.85, 1.45, 2.0].forEach((py, idx) => {
+        const radius = 0.95 - idx * 0.24;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(radius, 0.95, 10), foliageMat);
+        cone.position.y = py;
+        cone.castShadow = true;
+        tree.add(cone);
+
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.55, 0.35, 10), snowMat);
+        cap.position.y = py + 0.32;
+        tree.add(cap);
+      });
+
+      const topper = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.2, 0),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.7 })
+      );
+      topper.position.y = 2.6;
+      tree.add(topper);
+
+      tree.position.set(x, y, z);
+      tree.scale.setScalar(scale);
+      scene.add(tree);
+    }
+
+    function createGiftBox(x, y, z, boxColor, ribbonColor) {
+      const gift = new THREE.Group();
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(0.75, 0.75, 0.75),
+        new THREE.MeshStandardMaterial({ color: boxColor, roughness: 0.35 })
+      );
+      const rib1 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.79, 0.77, 0.16),
+        new THREE.MeshStandardMaterial({ color: ribbonColor })
+      );
+      const rib2 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.77, 0.79),
+        new THREE.MeshStandardMaterial({ color: ribbonColor })
+      );
+      gift.add(box, rib1, rib2);
+      gift.position.set(x, y, z);
+      gift.rotation.y = 0.4;
+      scene.add(gift);
+    }
+
+    function buildSnowSystem() {
+      const count = 420;
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 36;
+        positions[i * 3 + 1] = Math.random() * 18;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 36 - 4;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.22,
+        transparent: true,
+        opacity: 0.85
+      });
+      snowParticles = new THREE.Points(geo, mat);
+      scene.add(snowParticles);
+    }
+
+    function updateEnvironmentThemeForLevel() {
+      const currentQ = state.questions[state.currentLevelIndex];
+      const isFinal = currentQ && currentQ.isFinalChallenge && state.screen === 'playing';
+
+      if (threeAvailable && scene) {
+        if (isFinal) {
+          // Cielo nocturno estrellado navideño e iluminación dorada épica
+          scene.background = new THREE.Color(0x060918);
+          scene.fog = new THREE.FogExp2(0x060918, 0.02);
+          ambientLight.color.setHex(0xfef3c7);
+          ambientLight.intensity = 0.65;
+          dirLight.color.setHex(0xfbbf24);
+          dirLight.intensity = 1.25;
+          pointLightPortal.color.setHex(0xf59e0b);
+          pointLightPortal.intensity = 2.8;
+          if (portalRing) {
+            portalRing.material.color.setHex(0xfbbf24);
+            portalRing.material.emissive.setHex(0xd97706);
+          }
+          if (finalSignMesh) finalSignMesh.visible = true;
+        } else {
+          // Día invernal azul hielo vibrante
+          scene.background = new THREE.Color(0x0f294a);
+          scene.fog = new THREE.FogExp2(0x0f294a, 0.022);
+          ambientLight.color.setHex(0xdbeafe);
+          ambientLight.intensity = 0.75;
+          dirLight.color.setHex(0xffffff);
+          dirLight.intensity = 0.95;
+          pointLightPortal.color.setHex(0x38bdf8);
+          pointLightPortal.intensity = 1.8;
+          if (portalRing) {
+            portalRing.material.color.setHex(0x38bdf8);
+            portalRing.material.emissive.setHex(0x0284c7);
+          }
+          if (finalSignMesh) finalSignMesh.visible = false;
+        }
+
+        // Iluminar plataformas ya superadas
+        platformsMeshes.forEach((p, idx) => {
+          const solved = idx < state.currentLevelIndex || (idx === state.currentLevelIndex && state.levelSolved);
+          p.mesh.material.emissive.setHex(solved ? 0xfacc15 : 0x000000);
+          p.mesh.material.emissiveIntensity = solved ? 0.35 : 0.0;
+          if (p.coin) {
+            p.coin.visible = !solved;
+          }
+        });
+      }
+    }
+
+    function moveAvatarToStage(levelIdx, celebrate = false) {
+      const targetIndex = Math.min(levelIdx, platformsMeshes.length - 1);
+      const targetZ = state.screen === 'start' ? 6 : (platformsMeshes[targetIndex] ? platformsMeshes[targetIndex].z + 0.4 : 4);
+      avatarAnim.targetZ = targetZ;
+      avatarAnim.isJumping = true;
+      avatarAnim.jumpTime = 0;
+      avatarAnim.isCelebrating = celebrate;
+      avatarAnim.isBlocked = false;
+      if (barrierMesh) barrierMesh.visible = false;
+      playSound('jump');
+    }
+
+    function triggerAvatarBlocked() {
+      avatarAnim.isBlocked = true;
+      avatarAnim.blockShakeTime = 0;
+      avatarAnim.isCelebrating = false;
+      if (barrierMesh && avatarGroup) {
+        barrierMesh.position.set(0, avatarGroup.position.y + 1.1, avatarGroup.position.z - 1.15);
+        barrierMesh.visible = true;
+      }
+    }
+
+    function setupCanvasInteraction(domElem) {
+      domElem.addEventListener('mousedown', (e) => {
+        cameraOrbit.isDragging = true;
+        cameraOrbit.prevX = e.clientX;
+        cameraOrbit.prevY = e.clientY;
+      });
+      window.addEventListener('mouseup', () => {
+        cameraOrbit.isDragging = false;
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!cameraOrbit.isDragging) return;
+        const dx = e.clientX - cameraOrbit.prevX;
+        const dy = e.clientY - cameraOrbit.prevY;
+        cameraOrbit.prevX = e.clientX;
+        cameraOrbit.prevY = e.clientY;
+        cameraOrbit.angleY -= dx * 0.007;
+        cameraOrbit.heightOffset = Math.max(2.5, Math.min(11, cameraOrbit.heightOffset + dy * 0.03));
+      });
+
+      domElem.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          cameraOrbit.isDragging = true;
+          cameraOrbit.prevX = e.touches[0].clientX;
+          cameraOrbit.prevY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      window.addEventListener('touchend', () => {
+        cameraOrbit.isDragging = false;
+      });
+      window.addEventListener('touchmove', (e) => {
+        if (!cameraOrbit.isDragging || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - cameraOrbit.prevX;
+        const dy = e.touches[0].clientY - cameraOrbit.prevY;
+        cameraOrbit.prevX = e.touches[0].clientX;
+        cameraOrbit.prevY = e.touches[0].clientY;
+        cameraOrbit.angleY -= dx * 0.008;
+        cameraOrbit.heightOffset = Math.max(2.5, Math.min(11, cameraOrbit.heightOffset + dy * 0.03));
+      }, { passive: true });
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('canvasContainer');
+      if (!container) return;
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      if (threeAvailable && renderer && camera) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      } else {
+        const c2d = document.getElementById('fallback2dCanvas');
+        if (c2d) {
+          c2d.width = w;
+          c2d.height = h;
+        }
+      }
+    }
+
+    // Fallback robusto en Canvas 2D Isométrico si WebGL no está disponible
+    let fallbackCtx = null;
+    let fallbackSnow = [];
+    function initFallback2D() {
+      threeAvailable = false;
+      const c2d = document.getElementById('fallback2dCanvas');
+      const container = document.getElementById('canvasContainer');
+      c2d.classList.remove('hidden');
+      c2d.width = container.clientWidth || window.innerWidth;
+      c2d.height = container.clientHeight || window.innerHeight;
+      fallbackCtx = c2d.getContext('2d');
+      for (let i = 0; i < 80; i++) {
+        fallbackSnow.push({
+          x: Math.random() * c2d.width,
+          y: Math.random() * c2d.height,
+          r: 1.5 + Math.random() * 2.5,
+          s: 0.6 + Math.random() * 1.4
+        });
+      }
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function renderFallback2D(time) {
+      if (!fallbackCtx) return;
+      const c = fallbackCtx.canvas;
+      const w = c.width;
+      const h = c.height;
+      const isFinal = state.questions[state.currentLevelIndex]?.isFinalChallenge && state.screen === 'playing';
+
+      const grad = fallbackCtx.createLinearGradient(0, 0, 0, h);
+      if (isFinal) {
+        grad.addColorStop(0, '#050816');
+        grad.addColorStop(1, '#291705');
+      } else {
+        grad.addColorStop(0, '#0c2442');
+        grad.addColorStop(1, '#1e3a5f');
+      }
+      fallbackCtx.fillStyle = grad;
+      fallbackCtx.fillRect(0, 0, w, h);
+
+      // Nieve
+      fallbackCtx.fillStyle = 'rgba(255,255,255,0.8)';
+      fallbackSnow.forEach(p => {
+        p.y += p.s;
+        if (p.y > h) { p.y = -5; p.x = Math.random() * w; }
+        fallbackCtx.beginPath();
+        fallbackCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        fallbackCtx.fill();
+      });
+
+      // Plataformas isométricas 2D
+      const startX = w * 0.18;
+      const endX = w * 0.82;
+      const baseY = h * 0.46;
+      const colors = ['#dc2626', '#16a34a', '#0284c7', '#e11d48', '#2563eb', '#f59e0b'];
+
+      for (let i = 0; i < 6; i++) {
+        const px = startX + ((endX - startX) / 5) * i;
+        const py = baseY - i * 14;
+        fallbackCtx.fillStyle = colors[i];
+        fallbackCtx.beginPath();
+        fallbackCtx.roundRect(px - 36, py, 72, 24, 8);
+        fallbackCtx.fill();
+        fallbackCtx.strokeStyle = i <= state.currentLevelIndex ? '#fde047' : '#ffffff';
+        fallbackCtx.lineWidth = 2;
+        fallbackCtx.stroke();
+      }
+
+      // Avatar Roblox Noob en 2D estilizado
+      const activeIdx = Math.min(state.currentLevelIndex, 5);
+      const ax = startX + ((endX - startX) / 5) * activeIdx;
+      const bounce = Math.abs(Math.sin(time * 0.005)) * (avatarAnim.isCelebrating ? 18 : 4);
+      const ay = baseY - activeIdx * 14 - 46 - bounce;
+
+      // Piernas verdes
+      fallbackCtx.fillStyle = '#84cc16';
+      fallbackCtx.fillRect(ax - 11, ay + 24, 10, 18);
+      fallbackCtx.fillRect(ax + 1, ay + 24, 10, 18);
+      // Torso azul
+      fallbackCtx.fillStyle = '#1d4ed8';
+      fallbackCtx.fillRect(ax - 13, ay + 4, 26, 20);
+      // Brazos amarillos
+      fallbackCtx.fillStyle = '#facc15';
+      const armOffset = avatarAnim.isCelebrating ? -14 : 2;
+      fallbackCtx.fillRect(ax - 20, ay + 4 + armOffset, 6, 18);
+      fallbackCtx.fillRect(ax + 14, ay + 4 + armOffset, 6, 18);
+      // Cabeza amarilla
+      fallbackCtx.fillRect(ax - 10, ay - 14, 20, 17);
+      // Gorro Santa
+      fallbackCtx.fillStyle = '#dc2626';
+      fallbackCtx.beginPath();
+      fallbackCtx.moveTo(ax - 11, ay - 14);
+      fallbackCtx.lineTo(ax + 11, ay - 14);
+      fallbackCtx.lineTo(ax + 3, ay - 28);
+      fallbackCtx.closePath();
+      fallbackCtx.fill();
+    }
+
+    let lastFrameTime = 0;
+    function animateLoop(time = 0) {
+      requestAnimationFrame(animateLoop);
+      const dt = Math.min((time - lastFrameTime) / 1000, 0.05);
+      lastFrameTime = time;
+
+      if (!threeAvailable) {
+        renderFallback2D(time);
+        return;
+      }
+
+      // Animación de nieve
+      if (snowParticles) {
+        const pos = snowParticles.geometry.attributes.position.array;
+        for (let i = 0; i < pos.length; i += 3) {
+          pos[i + 1] -= 1.8 * dt;
+          pos[i] += Math.sin(time * 0.001 + i) * 0.25 * dt;
+          if (pos[i + 1] < -2) {
+            pos[i + 1] = 16;
+          }
+        }
+        snowParticles.geometry.attributes.position.needsUpdate = true;
+      }
+
+      // Rotación de monedas XP y portal
+      platformsMeshes.forEach((p, idx) => {
+        if (p.coin && p.coin.visible) {
+          p.coin.rotation.y += 2.2 * dt;
+          p.coin.position.y = 1.15 + Math.sin(time * 0.004 + idx) * 0.14;
+        }
+      });
+
+      if (portalRing) portalRing.rotation.z += 1.4 * dt;
+      if (starMesh) {
+        starMesh.rotation.y += 2.5 * dt;
+        starMesh.scale.setScalar(avatarAnim.isCelebrating ? 1.35 + Math.sin(time * 0.01) * 0.15 : 1.0);
+      }
+
+      // Movimiento y articulación del personaje Roblox Noob
+      if (avatarGroup) {
+        const dz = avatarAnim.targetZ - avatarGroup.position.z;
+        const isMoving = Math.abs(dz) > 0.05;
+
+        if (isMoving) {
+          avatarGroup.position.z += dz * Math.min(1, dt * 6.5);
+          avatarAnim.walkCycle += dt * 16;
+          const swing = Math.sin(avatarAnim.walkCycle) * 0.75;
+          leftLegPivot.rotation.x = swing;
+          rightLegPivot.rotation.x = -swing;
+          leftArmPivot.rotation.x = -swing;
+          rightArmPivot.rotation.x = swing;
+          avatarGroup.position.y = 0.55 + Math.abs(Math.sin(avatarAnim.walkCycle)) * 0.45;
+        } else {
+          leftLegPivot.rotation.x *= 0.85;
+          rightLegPivot.rotation.x *= 0.85;
+
+          if (avatarAnim.isCelebrating) {
+            // ¡Brazos arriba celebrando como en Roblox!
+            leftArmPivot.rotation.x = Math.PI - 0.25;
+            rightArmPivot.rotation.x = Math.PI - 0.25;
+            leftArmPivot.rotation.z = -0.22;
+            rightArmPivot.rotation.z = 0.22;
+            avatarGroup.position.y = 0.55 + Math.abs(Math.sin(time * 0.009)) * 0.55;
+          } else if (state.screen === 'start') {
+            // Saludando amigablemente en pantalla de inicio
+            rightArmPivot.rotation.x = Math.PI - 0.3;
+            rightArmPivot.rotation.z = 0.25 + Math.sin(time * 0.007) * 0.28;
+            leftArmPivot.rotation.x = 0;
+            leftArmPivot.rotation.z = 0;
+            avatarGroup.position.y = 0.55 + Math.sin(time * 0.003) * 0.08;
+          } else {
+            leftArmPivot.rotation.x *= 0.85;
+            rightArmPivot.rotation.x *= 0.85;
+            leftArmPivot.rotation.z *= 0.85;
+            rightArmPivot.rotation.z *= 0.85;
+            avatarGroup.position.y = 0.55 + Math.sin(time * 0.003) * 0.05;
+          }
+        }
+
+        // Efecto de rebote si está frente a barrera roja
+        if (avatarAnim.isBlocked) {
+          avatarAnim.blockShakeTime += dt * 25;
+          avatarGroup.position.x = Math.sin(avatarAnim.blockShakeTime) * 0.14;
+          if (avatarAnim.blockShakeTime > 12) {
+            avatarGroup.position.x = 0;
+          }
+        } else {
+          avatarGroup.position.x *= 0.85;
+        }
+
+        // Seguimiento suave de cámara orbital alrededor del avatar
+        if (state.screen === 'start' && !cameraOrbit.isDragging) {
+          cameraOrbit.angleY = 0.42 + Math.sin(time * 0.0006) * 0.22;
+        }
+        const targetCamX = avatarGroup.position.x + Math.sin(cameraOrbit.angleY) * cameraOrbit.distance;
+        const targetCamZ = avatarGroup.position.z + Math.cos(cameraOrbit.angleY) * cameraOrbit.distance;
+        const targetCamY = avatarGroup.position.y + cameraOrbit.heightOffset;
+
+        camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 4.5);
+        camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 4.5);
+        camera.position.z += (targetCamZ - camera.position.z) * Math.min(1, dt * 4.5);
+        camera.lookAt(avatarGroup.position.x, avatarGroup.position.y + 1.4, avatarGroup.position.z - 2.2);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    /* ==========================================================================
+       5. LÓGICA DEL JUEGO, TEMPORIZADOR Y RETROALIMENTACIÓN
+       ========================================================================== */
+    function startDiscussionTimer(seconds) {
+      clearInterval(timerInterval);
+      state.timerSeconds = seconds;
+      state.timerPaused = false;
+      updateTimerDisplay();
+
+      timerInterval = setInterval(() => {
+        if (state.screen !== 'playing' || state.gamePaused || state.timerPaused || state.levelSolved) {
+          return;
+        }
+        if (state.timerSeconds > 0) {
+          state.timerSeconds--;
+          updateTimerDisplay();
+        }
+        // Nota: Si llega a 0, NO bloquea el juego; la catequista puede agregar +10s o continuar.
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const el = document.getElementById('timerDisplay');
+      const btn = document.getElementById('btnTimerPause');
+      if (!el) return;
+      el.textContent = `${state.timerSeconds}s`;
+      if (state.timerSeconds === 0) {
+        el.classList.remove('text-sky-300');
+        el.classList.add('text-amber-400');
+      } else {
+        el.classList.add('text-sky-300');
+        el.classList.remove('text-amber-400');
+      }
+      if (btn) btn.textContent = state.timerPaused ? '▶' : '⏸';
+    }
+
+    function toggleTimerPause() {
+      state.timerPaused = !state.timerPaused;
+      playSound('click');
+      updateTimerDisplay();
+    }
+
+    function addTimerSeconds(extra) {
+      state.timerSeconds += extra;
+      playSound('click');
+      updateTimerDisplay();
+      showToast(`⏱️ +${extra} segundos agregados`, '⏱️');
+    }
+
+    function startGame() {
+      ensureAudioContext();
+      playSound('jump');
+      state.screen = 'playing';
+      if (state.currentLevelIndex >= state.questions.length) {
+        state.currentLevelIndex = 0;
+      }
+      loadLevelState(state.currentLevelIndex);
+      saveState();
+      renderAll();
+    }
+
+    function loadLevelState(idx) {
+      state.currentLevelIndex = Math.max(0, Math.min(idx, state.questions.length - 1));
+      const q = state.questions[state.currentLevelIndex];
+      state.selectedOption = null;
+      state.levelSolved = state.completedLevelIds.includes(q.id);
+      state.levelFailedAttempt = false;
+
+      const chkArg = document.getElementById('chkArgumentationDone');
+      if (chkArg) chkArg.checked = false;
+
+      startDiscussionTimer(q.defaultTimer || (q.isFinalChallenge ? 30 : 10));
+      updateEnvironmentThemeForLevel();
+      moveAvatarToStage(state.currentLevelIndex, state.levelSolved);
+
+      if (q.isFinalChallenge) {
+        playSound('finalChallenge');
+      }
+    }
+
+    function selectOption(opt) {
+      if (state.levelSolved || state.gamePaused) return;
+      playSound('click');
+      state.selectedOption = opt;
+      updateOptionsUI();
+      updateConfirmButtonState();
+    }
+
+    function updateConfirmButtonState() {
+      const btnConfirm = document.getElementById('btnConfirmAnswer');
+      const q = state.questions[state.currentLevelIndex];
+      if (!btnConfirm || !q) return;
+
+      let canConfirm = state.selectedOption !== null && !state.levelSolved && !state.levelFailedAttempt;
+
+      if (q.isFinalChallenge) {
+        const chkArg = document.getElementById('chkArgumentationDone');
+        if (!chkArg || !chkArg.checked) {
+          canConfirm = false;
+        }
+      }
+      btnConfirm.disabled = !canConfirm;
+    }
+
+    function confirmAnswer() {
+      if (!state.selectedOption || state.levelSolved) return;
+      const q = state.questions[state.currentLevelIndex];
+      const isCorrect = state.selectedOption === q.correct;
+
+      if (isCorrect) {
+        // RESPUESTA CORRECTA
+        state.levelSolved = true;
+        state.levelFailedAttempt = false;
+        if (!state.completedLevelIds.includes(q.id)) {
+          state.completedLevelIds.push(q.id);
+        }
+
+        // Desbloquear valor(es)
+        if (q.valueKey === 'ALL') {
+          FIVE_VALUES_META.forEach(v => {
+            if (!state.unlockedValues.includes(v.key)) state.unlockedValues.push(v.key);
+          });
+        } else if (q.valueKey && !state.unlockedValues.includes(q.valueKey)) {
+          state.unlockedValues.push(q.valueKey);
+        }
+
+        // Sumar +100 XP al equipo en turno
+        const activeTeam = state.teams[state.activeTeamIndex];
+        if (activeTeam) {
+          activeTeam.score += 100;
+          addXpLog(`${activeTeam.name} +100 XP (Acierto en ${q.title})`);
+        }
+
+        playSound(q.isFinalChallenge ? 'finalChallenge' : 'success');
+        moveAvatarToStage(state.currentLevelIndex + 1, true);
+        updateEnvironmentThemeForLevel();
+        showFeedbackPanel(true, q);
+      } else {
+        // RESPUESTA INCORRECTA (No resta puntos ni elimina; permite segundo intento)
+        state.levelFailedAttempt = true;
+        playSound('error');
+        triggerAvatarBlocked();
+        showFeedbackPanel(false, q);
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    function retryCurrentQuestion() {
+      playSound('click');
+      state.selectedOption = null;
+      state.levelFailedAttempt = false;
+      avatarAnim.isBlocked = false;
+      if (barrierMesh) barrierMesh.visible = false;
+      document.getElementById('feedbackCard').classList.add('hidden');
+      renderAll();
+    }
+
+    function showFeedbackPanel(isSuccess, q) {
+      const card = document.getElementById('feedbackCard');
+      const icon = document.getElementById('feedbackIcon');
+      const headline = document.getElementById('feedbackHeadline');
+      const pill = document.getElementById('feedbackValuePill');
+      const body = document.getElementById('feedbackBodyText');
+      const bonusBox = document.getElementById('finalChallengeBonusControls');
+
+      card.classList.remove('hidden', 'bg-emerald-950/90', 'border-emerald-400', 'bg-rose-950/90', 'border-rose-400');
+
+      if (isSuccess) {
+        card.classList.add('bg-emerald-950/90', 'border-emerald-400');
+        icon.className = 'w-11 h-11 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center text-2xl shrink-0 shadow-lg';
+        icon.textContent = '⭐';
+        headline.className = 'font-gamer text-lg sm:text-xl font-extrabold tracking-wide text-amber-300';
+        headline.textContent = '¡EXCELLENT! YOU UNLOCKED A CHRISTMAS VALUE!';
+        pill.className = 'inline-block mt-1 px-3 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500/30 border border-emerald-300/40 text-emerald-200';
+        pill.textContent = `VALOR DESBLOQUEADO: ${q.valueLabel}`;
+        body.textContent = q.explanation;
+
+        if (q.isFinalChallenge) {
+          bonusBox.classList.remove('hidden');
+        } else {
+          bonusBox.classList.add('hidden');
+        }
+      } else {
+        card.classList.add('bg-rose-950/90', 'border-rose-400');
+        icon.className = 'w-11 h-11 rounded-2xl bg-rose-600 text-white flex items-center justify-center text-2xl shrink-0 shadow-lg';
+        icon.textContent = '🚧';
+        headline.className = 'font-gamer text-lg sm:text-xl font-extrabold tracking-wide text-rose-200';
+        headline.textContent = q.hint || 'Not quite! Think again. What would Jesus teach us?';
+        pill.className = 'inline-block mt-1 px-3 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-500/30 border border-rose-300/40 text-rose-200';
+        pill.textContent = 'CAMINO BLOQUEADO • REFLEXIONEN EN EQUIPO';
+        body.textContent = 'Pueden dialogar unos segundos más y presionar "Segundo Intento" para elegir nuevamente.';
+        bonusBox.classList.add('hidden');
+      }
+    }
+
+    function goToNextLevel() {
+      playSound('jump');
+      if (state.currentLevelIndex + 1 < state.questions.length) {
+        // Rotar turno automáticamente al siguiente equipo como sugerencia (la catequista siempre puede cambiarlo)
+        state.activeTeamIndex = (state.activeTeamIndex + 1) % state.teams.length;
+        loadLevelState(state.currentLevelIndex + 1);
+      } else {
+        // Completaron las 6 rondas -> Pantalla Final
+        state.screen = 'final';
+        // Asegurar los 5 valores desbloqueados en pantalla final
+        FIVE_VALUES_META.forEach(v => {
+          if (!state.unlockedValues.includes(v.key)) state.unlockedValues.push(v.key);
+        });
+        playSound('finalChallenge');
+      }
+      saveState();
+      renderAll();
+    }
+
+    function goToPrevLevel() {
+      playSound('click');
+      if (state.screen === 'final') {
+        state.screen = 'playing';
+        loadLevelState(state.questions.length - 1);
+      } else if (state.currentLevelIndex > 0) {
+        loadLevelState(state.currentLevelIndex - 1);
+      }
+      saveState();
+      renderAll();
+    }
+
+    function jumpToLevel(idx) {
+      playSound('click');
+      state.screen = 'playing';
+      loadLevelState(idx);
+      saveState();
+      renderAll();
+    }
+
+    /* ==========================================================================
+       6. FUNCIONES DEL PANEL DE ADMINISTRACIÓN DE LA CATEQUISTA
+       ========================================================================== */
+    function toggleAdminDrawer() {
+      state.adminOpen = !state.adminOpen;
+      playSound('click');
+      renderAdminVisibility();
+    }
+
+    function openAdminFromStart() {
+      state.adminOpen = true;
+      state.presentationMode = false;
+      playSound('click');
+      renderAdminVisibility();
+    }
+
+    function togglePresentationMode() {
+      state.presentationMode = !state.presentationMode;
+      playSound('click');
+      renderAdminVisibility();
+      setTimeout(onWindowResize, 50);
+    }
+
+    function renderAdminVisibility() {
+      const header = document.getElementById('topHeader');
+      const drawer = document.getElementById('adminDrawer');
+      const exitBtn = document.getElementById('btnExitPresentation');
+
+      if (state.presentationMode) {
+        header.classList.add('hidden');
+        drawer.classList.add('hidden');
+        exitBtn.classList.remove('hidden');
+      } else {
+        header.classList.remove('hidden');
+        exitBtn.classList.add('hidden');
+        if (state.adminOpen) {
+          drawer.classList.remove('hidden');
+        } else {
+          drawer.classList.add('hidden');
+        }
+      }
+      setTimeout(onWindowResize, 30);
+    }
+
+    function switchAdminTab(tabName) {
+      playSound('click');
+      ['game', 'teams', 'xp', 'questions'].forEach(t => {
+        const panel = document.getElementById(`adminTab-${t}`);
+        const btn = document.getElementById(`tabBtn-${t}`);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.classList.add('border-amber-400', 'text-amber-300', 'bg-slate-900/60');
+          btn.classList.remove('border-transparent', 'text-slate-400');
+        } else {
+          panel.classList.add('hidden');
+          btn.classList.remove('border-amber-400', 'text-amber-300', 'bg-slate-900/60');
+          btn.classList.add('border-transparent', 'text-slate-400');
+        }
+      });
+    }
+
+    function toggleGamePause() {
+      state.gamePaused = !state.gamePaused;
+      playSound('click');
+      saveState();
+      renderAll();
+    }
+
+    function toggleQuestionVisibility() {
+      state.showQuestionCard = document.getElementById('chkShowQuestion').checked;
+      saveState();
+      renderGameplayScreen();
+    }
+
+    function toggleCorrectVisibility() {
+      state.showCorrectHint = document.getElementById('chkShowCorrectHint').checked;
+      saveState();
+      renderGameplayScreen();
+    }
+
+    function manualShowFeedback(show) {
+      const q = state.questions[state.currentLevelIndex];
+      if (!q) return;
+      playSound('click');
+      if (show) {
+        showFeedbackPanel(true, q);
+      } else {
+        document.getElementById('feedbackCard').classList.add('hidden');
+      }
+    }
+
+    // Control de Equipos
+    function updateTeamName(idx, newName) {
+      const clean = newName.trim();
+      if (clean.length > 0) {
+        state.teams[idx].name = clean;
+        saveState();
+        renderScoreboardHUD();
+        renderXpSelectors();
+        renderFinalScreen();
+      }
+    }
+
+    function setActiveTeam(idx) {
+      state.activeTeamIndex = idx;
+      playSound('click');
+      saveState();
+      renderAll();
+    }
+
+    function awardBonusToActiveTeam(amount, reason) {
+      const team = state.teams[state.activeTeamIndex];
+      if (!team) return;
+      team.score = Math.max(0, team.score + amount);
+      addXpLog(`${team.name} ${amount >= 0 ? '+' : ''}${amount} XP (${reason})`);
+      playSound('xp');
+      saveState();
+      renderAll();
+      showToast(`${team.name}: ${amount >= 0 ? '+' : ''}${amount} XP (${reason})`, '⭐');
+    }
+
+    function adjustTeamScoreDirect(teamIdx, delta) {
+      const team = state.teams[teamIdx];
+      if (!team) return;
+      team.score = Math.max(0, team.score + delta);
+      addXpLog(`${team.name} ${delta >= 0 ? '+' : ''}${delta} XP (Ajuste directo)`);
+      playSound('xp');
+      saveState();
+      renderAll();
+    }
+
+    function adjustCustomXp(sign) {
+      const val = parseInt(document.getElementById('customXpAmount').value, 10) || 10;
+      awardBonusToActiveTeam(val * sign, 'Ajuste manual');
+    }
+
+    function addXpLog(msg) {
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      state.xpLogs.unshift(`[${timeStr}] ${msg}`);
+      if (state.xpLogs.length > 25) state.xpLogs.pop();
+    }
+
+    function resetAllScoresOnly() {
+      state.teams.forEach(t => t.score = 0);
+      state.proclaimedWinnerIndex = null;
+      state.xpLogs = [];
+      playSound('click');
+      saveState();
+      renderAll();
+      showToast('Puntos XP reiniciados a 0', '🧹');
+    }
+
+    function proclaimWinner() {
+      const select = document.getElementById('winnerSelectDropdown');
+      if (!select) return;
+      state.proclaimedWinnerIndex = parseInt(select.value, 10);
+      state.screen = 'final';
+      playSound('finalChallenge');
+      saveState();
+      renderAll();
+      showToast(`🏆 ¡${state.teams[state.proclaimedWinnerIndex].name} proclamado ganador!`, '🏆');
+    }
+
+    function confirmResetActivity() {
+      document.getElementById('resetConfirmBox').classList.remove('hidden');
+    }
+
+    function resetFullGame(goToPlaying) {
+      document.getElementById('resetConfirmBox').classList.add('hidden');
+      state.currentLevelIndex = 0;
+      state.selectedOption = null;
+      state.levelSolved = false;
+      state.levelFailedAttempt = false;
+      state.unlockedValues = [];
+      state.completedLevelIds = [];
+      state.teams.forEach(t => t.score = 0);
+      state.activeTeamIndex = 0;
+      state.proclaimedWinnerIndex = null;
+      state.gamePaused = false;
+      state.xpLogs = [];
+      state.screen = goToPlaying ? 'playing' : 'start';
+
+      if (goToPlaying) {
+        loadLevelState(0);
+      } else {
+        updateEnvironmentThemeForLevel();
+        moveAvatarToStage(0, false);
+      }
+      playSound('click');
+      saveState();
+      renderAll();
+      showToast('Actividad reiniciada correctamente', '🔄');
+    }
+
+    // CRUD de Preguntas
+    function updateQuestionField(idx, field, value) {
+      if (!state.questions[idx]) return;
+      state.questions[idx][field] = value;
+      saveState();
+      if (idx === state.currentLevelIndex) {
+        renderGameplayScreen();
+      }
+      renderAdminLevelJumpList();
+    }
+
+    function moveQuestionOrder(idx, dir) {
+      const newIdx = idx + dir;
+      if (newIdx < 0 || newIdx >= state.questions.length) return;
+      const temp = state.questions[idx];
+      state.questions[idx] = state.questions[newIdx];
+      state.questions[newIdx] = temp;
+      playSound('click');
+      saveState();
+      renderAll();
+    }
+
+    function deleteQuestion(idx) {
+      if (state.questions.length <= 1) {
+        showToast('Debe existir al menos 1 nivel en el juego.', '⚠️');
+        return;
+      }
+      state.questions.splice(idx, 1);
+      if (state.currentLevelIndex >= state.questions.length) {
+        state.currentLevelIndex = state.questions.length - 1;
+      }
+      playSound('click');
+      saveState();
+      renderAll();
+      showToast('Nivel eliminado', '🗑️');
+    }
+
+    function addNewQuestion() {
+      const num = state.questions.length + 1;
+      state.questions.push({
+        id: 'lvl-custom-' + Date.now(),
+        title: `LEVEL ${num}: NEW CHALLENGE`,
+        situation: 'Escribe aquí la situación navideña para reflexionar en equipo...',
+        optionA: 'Primera opción de decisión.',
+        optionB: 'Segunda opción de decisión.',
+        correct: 'B',
+        valueKey: 'LOVE',
+        valueLabel: 'AMOR (♡ LOVE)',
+        explanation: 'Explicación educativa sobre el valor cristiano vivido en esta situación.',
+        hint: 'Not quite! Think again. What would Jesus teach us?',
+        defaultTimer: 15,
+        isFinalChallenge: false
+      });
+      playSound('xp');
+      saveState();
+      renderAll();
+      showToast('Nuevo nivel agregado al final', '➕');
+    }
+
+    function restoreDefaultQuestions() {
+      state.questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+      state.currentLevelIndex = 0;
+      playSound('click');
+      saveState();
+      renderAll();
+      showToast('Niveles originales restaurados', '↺');
+    }
+
+    /* ==========================================================================
+       7. RENDERIZADO DE TODA LA INTERFAZ (UI BINDINGS)
+       ========================================================================== */
+    function renderAll() {
+      updateHeaderUI();
+      renderScoreboardHUD();
+      renderScreensVisibility();
+      renderGameplayScreen();
+      renderFinalScreen();
+      renderAdminPanel();
+    }
+
+    function updateHeaderUI() {
+      // Total XP global
+      const totalXp = state.teams.reduce((acc, t) => acc + t.score, 0);
+      document.getElementById('globalTotalXp').textContent = totalXp;
+
+      // Audio icon
+      document.getElementById('audioIcon').textContent = state.audioEnabled ? '🔊' : '🔇';
+      document.getElementById('audioLabel').textContent = state.audioEnabled ? 'Sonido ON' : 'Silencio';
+
+      // Barra de los 5 Valores en el Header
+      const bar = document.getElementById('headerValuesBar');
+      bar.innerHTML = FIVE_VALUES_META.map(v => {
+        const isUnlocked = state.unlockedValues.includes(v.key);
+        return `
+          <div class="px-2 py-0.5 rounded-lg border text-[11px] font-extrabold flex items-center gap-1 transition-all ${
+            isUnlocked ? v.colorClass + ' shadow-sm scale-105' : 'bg-slate-950/60 border-white/10 text-slate-500 opacity-60'
+          }" title="${isUnlocked ? 'Desbloqueado' : 'Bloqueado'}">
+            <span>${v.symbol}</span>
+            <span class="hidden sm:inline">${v.label}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderScoreboardHUD() {
+      const grid = document.getElementById('teamsHudGrid');
+      grid.innerHTML = state.teams.map((t, idx) => {
+        const isActive = idx === state.activeTeamIndex && state.screen === 'playing';
+        return `
+          <div onclick="setActiveTeam(${idx})" title="Clic para dar el turno a ${t.name}"
+            class="cursor-pointer rounded-2xl px-3 py-2 bg-gradient-to-r ${t.bgClass} border-2 transition-all flex items-center justify-between shadow-lg ${
+              isActive ? 'border-amber-300 ring-2 ring-amber-300/60 scale-[1.02]' : 'border-white/20 opacity-90 hover:opacity-100'
+            }">
+            <div class="min-w-0 pr-1">
+              <div class="flex items-center gap-1">
+                ${isActive ? '<span class="text-xs">▶</span>' : ''}
+                <span class="font-gamer font-bold text-xs sm:text-sm text-white truncate">${escapeHtml(t.name)}</span>
+              </div>
+              <span class="text-[10px] text-white/80 block">${isActive ? 'En turno' : 'Equipo'}</span>
+            </div>
+            <div class="bg-black/35 px-2.5 py-1 rounded-xl font-gamer font-extrabold text-xs sm:text-base text-amber-300 shrink-0">
+              ${t.score} XP
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderScreensVisibility() {
+      const startEl = document.getElementById('startScreenOverlay');
+      const playEl = document.getElementById('gameplayOverlay');
+      const finalEl = document.getElementById('finalScreenOverlay');
+
+      startEl.classList.add('hidden');
+      playEl.classList.add('hidden');
+      finalEl.classList.add('hidden');
+
+      if (state.screen === 'start') {
+        startEl.classList.remove('hidden');
+      } else if (state.screen === 'playing') {
+        playEl.classList.remove('hidden');
+      } else if (state.screen === 'final') {
+        finalEl.classList.remove('hidden');
+      }
+    }
+
+    function renderGameplayScreen() {
+      if (state.screen !== 'playing') return;
+      const q = state.questions[state.currentLevelIndex];
+      if (!q) return;
+
+      // Encabezado del nivel
+      document.getElementById('levelBadge').textContent = `LEVEL ${state.currentLevelIndex + 1} / ${state.questions.length}`;
+      document.getElementById('levelTitleDisplay').textContent = q.title;
+
+      // Equipo activo
+      const activeTeam = state.teams[state.activeTeamIndex] || state.teams[0];
+      const teamBadge = document.getElementById('activeTeamBadge');
+      teamBadge.textContent = activeTeam.name;
+      teamBadge.className = `font-gamer font-bold text-xs sm:text-sm px-2.5 py-0.5 rounded-lg text-white ${activeTeam.badgeClass}`;
+
+      // Banner especial Final Challenge
+      const fcBanner = document.getElementById('finalChallengeBanner');
+      const qCard = document.getElementById('questionCardWrapper');
+      if (q.isFinalChallenge) {
+        fcBanner.classList.remove('hidden');
+        qCard.classList.remove('glass-panel');
+        qCard.classList.add('glass-gold');
+      } else {
+        fcBanner.classList.add('hidden');
+        qCard.classList.add('glass-panel');
+        qCard.classList.remove('glass-gold');
+      }
+
+      // Pausa del juego
+      const pauseBanner = document.getElementById('gamePausedBanner');
+      const adminPauseBtn = document.getElementById('adminPauseBtn');
+      if (state.gamePaused) {
+        pauseBanner.classList.remove('hidden');
+        if (adminPauseBtn) adminPauseBtn.textContent = '▶ Continuar Juego';
+      } else {
+        pauseBanner.classList.add('hidden');
+        if (adminPauseBtn) adminPauseBtn.textContent = '⏸ Pausar Juego';
+      }
+
+      // Visibilidad tarjeta pregunta
+      if (state.showQuestionCard) {
+        qCard.classList.remove('hidden');
+      } else {
+        qCard.classList.add('hidden');
+      }
+
+      // Vista previa respuesta correcta para catequista
+      const hintTag = document.getElementById('adminCorrectPreviewTag');
+      if (state.showCorrectHint) {
+        hintTag.classList.remove('hidden');
+        hintTag.textContent = `Vista Catequista: Correcta = Opción ${q.correct}`;
+      } else {
+        hintTag.classList.add('hidden');
+      }
+
+      // Textos de pregunta y opciones
+      document.getElementById('situationText').textContent = q.situation;
+      document.getElementById('optionAText').textContent = q.optionA;
+      document.getElementById('optionBText').textContent = q.optionB;
+
+      // Mecánica especial Ronda 6 (Argumentación)
+      const argBox = document.getElementById('finalArgumentationBox');
+      if (q.isFinalChallenge && !state.levelSolved) {
+        argBox.classList.remove('hidden');
+      } else {
+        argBox.classList.add('hidden');
+      }
+
+      updateOptionsUI();
+      updateConfirmButtonState();
+
+      // Botones de acción (Confirmar / Reintentar / Siguiente)
+      const btnConfirm = document.getElementById('btnConfirmAnswer');
+      const btnRetry = document.getElementById('btnRetryAttempt');
+      const btnNext = document.getElementById('btnNextLevel');
+      const btnNextText = document.getElementById('btnNextLevelText');
+      const statusHint = document.getElementById('selectionStatusHint');
+
+      if (state.levelSolved) {
+        btnConfirm.classList.add('hidden');
+        btnRetry.classList.add('hidden');
+        btnNext.classList.remove('hidden');
+        btnNextText.textContent = state.currentLevelIndex + 1 < state.questions.length ? 'Siguiente Nivel' : 'Ver Pantalla Final';
+        statusHint.innerHTML = `<span class="text-emerald-300 font-bold">✔ Desafío completado. ¡Listos para avanzar!</span>`;
+        showFeedbackPanel(true, q);
+      } else if (state.levelFailedAttempt) {
+        btnConfirm.classList.add('hidden');
+        btnRetry.classList.remove('hidden');
+        btnNext.classList.add('hidden');
+        statusHint.innerHTML = `<span class="text-rose-300 font-bold">🚧 Camino bloqueado. Reflexionen y den clic en Segundo Intento.</span>`;
+      } else {
+        btnConfirm.classList.remove('hidden');
+        btnRetry.classList.add('hidden');
+        btnNext.classList.add('hidden');
+        document.getElementById('feedbackCard').classList.add('hidden');
+        if (state.selectedOption) {
+          statusHint.innerHTML = `Opción elegida: <strong class="text-amber-300">OPCIÓN ${state.selectedOption}</strong>. Presiona Confirmar Respuesta.`;
+        } else {
+          statusHint.innerHTML = `Selecciona <strong>Opción A</strong> o <strong>Opción B</strong> para evaluar.`;
+        }
+      }
+    }
+
+    function updateOptionsUI() {
+      const btnA = document.getElementById('btnOptionA');
+      const btnB = document.getElementById('btnOptionB');
+      const q = state.questions[state.currentLevelIndex];
+
+      [btnA, btnB].forEach(b => {
+        b.classList.remove('border-amber-400', 'bg-amber-500/20', 'border-emerald-400', 'bg-emerald-500/25', 'border-rose-500', 'bg-rose-500/20', 'border-white/15');
+        b.classList.add('border-white/15');
+      });
+
+      if (state.selectedOption === 'A') {
+        btnA.classList.remove('border-white/15');
+        btnA.classList.add(state.levelSolved ? 'border-emerald-400' : (state.levelFailedAttempt ? 'border-rose-500' : 'border-amber-400'));
+        btnA.classList.add(state.levelSolved ? 'bg-emerald-500/25' : (state.levelFailedAttempt ? 'bg-rose-500/20' : 'bg-amber-500/20'));
+      } else if (state.selectedOption === 'B') {
+        btnB.classList.remove('border-white/15');
+        btnB.classList.add(state.levelSolved ? 'border-emerald-400' : (state.levelFailedAttempt ? 'border-rose-500' : 'border-amber-400'));
+        btnB.classList.add(state.levelSolved ? 'bg-emerald-500/25' : (state.levelFailedAttempt ? 'bg-rose-500/20' : 'bg-amber-500/20'));
+      }
+    }
+
+    function renderFinalScreen() {
+      const list = document.getElementById('finalTeamsScoreList');
+      if (!list) return;
+      list.innerHTML = state.teams.map((t, idx) => {
+        const isWinner = state.proclaimedWinnerIndex === idx;
+        return `
+          <div class="rounded-2xl p-4 bg-gradient-to-b ${t.bgClass} border-2 ${isWinner ? 'border-amber-300 glow-gold scale-105' : 'border-white/20'} flex flex-col items-center">
+            ${isWinner ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-300 text-slate-950 font-extrabold text-[10px] uppercase mb-1">🏆 Equipo Ganador</span>' : ''}
+            <span class="font-gamer font-bold text-base sm:text-lg text-white">${escapeHtml(t.name)}</span>
+            <span class="font-gamer font-extrabold text-2xl sm:text-3xl text-amber-300 mt-1">${t.score} XP</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAdminPanel() {
+      renderAdminLevelJumpList();
+      renderAdminTeamsEditor();
+      renderXpSelectors();
+      renderAdminQuestionsCrud();
+    }
+
+    function renderAdminLevelJumpList() {
+      const container = document.getElementById('adminLevelJumpList');
+      if (!container) return;
+      container.innerHTML = state.questions.map((q, idx) => {
+        const isCurr = idx === state.currentLevelIndex && state.screen === 'playing';
+        const isDone = state.completedLevelIds.includes(q.id);
+        return `
+          <button onclick="jumpToLevel(${idx})"
+            class="w-full text-left px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-between transition ${
+              isCurr ? 'bg-sky-600/30 border-sky-400 text-white' : 'bg-slate-900/80 border-white/10 text-slate-300 hover:bg-slate-800'
+            }">
+            <span class="truncate pr-2">${idx + 1}. ${escapeHtml(q.title)}</span>
+            <span>${isDone ? '✅' : (isCurr ? '▶' : '○')}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderAdminTeamsEditor() {
+      const container = document.getElementById('adminTeamsEditorList');
+      if (!container) return;
+      container.innerHTML = state.teams.map((t, idx) => {
+        const isActive = idx === state.activeTeamIndex;
+        return `
+          <div class="p-3 rounded-2xl bg-slate-900/90 border ${isActive ? 'border-amber-400' : 'border-white/10'} space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="w-3 h-3 rounded-full ${t.badgeClass}"></span>
+              <input type="text" value="${escapeHtml(t.name)}"
+                oninput="updateTeamName(${idx}, this.value)"
+                class="flex-1 bg-slate-950 border border-white/20 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-white focus:border-amber-400 outline-none"
+                placeholder="Nombre del equipo">
+              <button onclick="setActiveTeam(${idx})"
+                class="px-2.5 py-1.5 rounded-xl text-xs font-bold ${isActive ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">
+                ${isActive ? '✔ En turno' : 'Dar turno'}
+              </button>
+            </div>
+            <div class="flex items-center justify-between text-xs pt-1">
+              <span class="text-slate-400">Puntuación: <strong class="text-amber-300">${t.score} XP</strong></span>
+              <div class="flex gap-1.5">
+                <button onclick="adjustTeamScoreDirect(${idx}, -25)" class="px-2 py-1 rounded-lg bg-rose-900/70 hover:bg-rose-800 text-rose-200 font-bold">-25</button>
+                <button onclick="adjustTeamScoreDirect(${idx}, 25)" class="px-2 py-1 rounded-lg bg-emerald-900/70 hover:bg-emerald-800 text-emerald-200 font-bold">+25</button>
+                <button onclick="adjustTeamScoreDirect(${idx}, 100)" class="px-2 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold">+100</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderXpSelectors() {
+      const targetSel = document.getElementById('xpTargetTeamSelect');
+      const winSel = document.getElementById('winnerSelectDropdown');
+      const optionsHtml = state.teams.map((t, idx) =>
+        `<option value="${idx}" ${idx === state.activeTeamIndex ? 'selected' : ''}>${escapeHtml(t.name)} (${t.score} XP)</option>`
+      ).join('');
+
+      if (targetSel) targetSel.innerHTML = optionsHtml;
+      if (winSel) winSel.innerHTML = optionsHtml;
+
+      const logList = document.getElementById('xpLogList');
+      if (logList) {
+        if (state.xpLogs.length === 0) {
+          logList.innerHTML = `<li class="text-slate-500 italic">Aún no se han asignado puntos.</li>`;
+        } else {
+          logList.innerHTML = state.xpLogs.map(item => `<li class="border-b border-white/5 pb-1">${escapeHtml(item)}</li>`).join('');
+        }
+      }
+    }
+
+    function renderAdminQuestionsCrud() {
+      const container = document.getElementById('adminQuestionsCrudList');
+      if (!container) return;
+      container.innerHTML = state.questions.map((q, idx) => `
+        <div class="p-3 rounded-2xl bg-slate-800/80 border border-white/15 space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-extrabold text-amber-300">Nivel ${idx + 1}</span>
+            <div class="flex items-center gap-1">
+              <button onclick="moveQuestionOrder(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 disabled:opacity-40" title="Subir">↑</button>
+              <button onclick="moveQuestionOrder(${idx}, 1)" ${idx === state.questions.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 disabled:opacity-40" title="Bajar">↓</button>
+              <button onclick="deleteQuestion(${idx})" class="px-2 py-1 rounded bg-rose-900/80 hover:bg-rose-700 text-rose-200" title="Eliminar nivel">🗑</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="text-[11px] text-slate-400">Título del nivel:</label>
+            <input type="text" value="${escapeHtml(q.title)}" oninput="updateQuestionField(${idx}, 'title', this.value)"
+              class="w-full bg-slate-950 border border-white/15 rounded-lg px-2 py-1 text-white font-bold mt-0.5">
+          </div>
+
+          <div>
+            <label class="text-[11px] text-slate-400">Situación / Pregunta:</label>
+            <textarea rows="2" oninput="updateQuestionField(${idx}, 'situation', this.value)"
+              class="w-full bg-slate-950 border border-white/15 rounded-lg px-2 py-1 text-white mt-0.5">${escapeHtml(q.situation)}</textarea>
+          </div>
+
+          <div class="grid grid-cols-1 gap-1.5">
+            <div>
+              <label class="text-[11px] text-sky-300">Opción A:</label>
+              <input type="text" value="${escapeHtml(q.optionA)}" oninput="updateQuestionField(${idx}, 'optionA', this.value)"
+                class="w-full bg-slate-950 border border-white/15 rounded-lg px-2 py-1 text-white mt-0.5">
+            </div>
+            <div>
+              <label class="text-[11px] text-indigo-300">Opción B:</label>
+              <input type="text" value="${escapeHtml(q.optionB)}" oninput="updateQuestionField(${idx}, 'optionB', this.value)"
+                class="w-full bg-slate-950 border border-white/15 rounded-lg px-2 py-1 text-white mt-0.5">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] text-emerald-300">Respuesta Correcta:</label>
+              <select onchange="updateQuestionField(${idx}, 'correct', this.value)"
+                class="w-full bg-slate-950 border border-white/15 rounded-lg px-2 py-1 text-white font-bold mt-0.5">
+                <option value="A" ${q.correct === 'A' ? 'selected' : ''}>Opción A</option>
+                <option value="B" ${q.correct === 'B' ? 'selected' : ''}>Opción B</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] text-amber-300">Valor Desbloqueado:</label>
+              <input type="text" value="${escapeHtml(q.valueLabel)}" oninput="updateQuestionField(${idx}, 'valueLabel', this.value)"
+                class="w-full bg-slate-950 border border-white/15 rounded-lg px-2 py-1 text-white mt-0.5">
+            </div>
+          </div>
+
+          <div>
+            <label class="text-[11px] text-slate-400">Explicación Educativa:</label>
+            <textarea rows="2" oninput="updateQuestionField(${idx}, 'explanation', this.value)"
+              class="w-full bg-slate-950 border border-white/15 rounded-lg px-2 py-1 text-white mt-0.5">${escapeHtml(q.explanation)}</textarea>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function showToast(message, icon = '✨') {
+      const toast = document.getElementById('toastNotification');
+      document.getElementById('toastText').textContent = message;
+      document.getElementById('toastIcon').textContent = icon;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /* ==========================================================================
+       8. INICIALIZACIÓN AL CARGAR LA VENTANA
+       ========================================================================== */
+    window.onload = function () {
+      loadState();
+      init3DWorld();
+      updateEnvironmentThemeForLevel();
+      if (state.screen === 'playing') {
+        loadLevelState(state.currentLevelIndex);
+      } else {
+        moveAvatarToStage(0, false);
+      }
+      renderAdminVisibility();
+      renderAll();
+      animateLoop();
+    };
+  </script>
+</body>
+</html>
